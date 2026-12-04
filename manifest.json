@@ -1,0 +1,17 @@
+{
+  "name": "Natura Control",
+  "short_name": "Natura",
+  "start_url": "/Natura-control/",
+  "scope": "/Natura-control/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23E8641C'/%3E%3Cpath d='M380 120C240 120 140 190 140 310c0 30 10 55 25 75 115 0 215-100 215-265z' fill='none' stroke='white' stroke-width='34' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M140 350c60-60 125-110 200-150' fill='none' stroke='white' stroke-width='34' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
