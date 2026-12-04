@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <title>Natura Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #FAF7F2;
+      color: #1F1D1A;
+      margin: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-natura {
+      background: #FFFFFF;
+      border-radius: 22px;
+      border: 1px solid #EFECE6;
+      box-shadow: 0 2px 10px rgba(31, 29, 26, 0.03);
+    }
+    .kpi-card {
+      background: #FFFFFF;
+      border-radius: 18px;
+      border: 1px solid #EFECE6;
+      box-shadow: 0 2px 8px rgba(31, 29, 26, 0.025);
+    }
+    @keyframes popUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .anim-popup { animation: popUp 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- HEADER SUPERIOR IDÉNTICO AL MOCKUP -->
+  <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md px-4 pt-3.5 pb-2.5">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+      <!-- Logo + Título -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-[#E8641C] flex items-center justify-center text-white shadow-xs shrink-0">
+          <!-- Hoja Natura -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 4C12 4 6 8.5 6 15.5c0 1.8.6 3.3 1.5 4.5C14.5 20 20 14 20 4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18c3.5-3.5 7.5-6.5 12-9" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-extrabold text-[#1F1D1A] tracking-tight leading-tight">Natura Control</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="dotSync" class="w-2 h-2 rounded-full bg-[#3A6B4C] shrink-0"></span>
+            <span id="txtSync" class="text-[11px] font-medium text-[#78736A] leading-tight">Sincronizado • Supabase</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OPERANDO COMO: César / M. Elena -->
+      <div class="flex flex-col items-end">
+        <span class="text-[9px] font-extrabold uppercase tracking-wider text-[#8C867C] mb-1 pr-1">OPERANDO COMO:</span>
+        <div class="bg-[#EFECE4] p-1 rounded-full flex items-center">
+          <button id="btnUserCesar" onclick="setUsuario('César')" class="px-3 py-1 rounded-full text-xs font-extrabold transition-all bg-[#356345] text-white shadow-xs">
+            César
+          </button>
+          <button id="btnUserElena" onclick="setUsuario('María Elena')" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all text-[#4A463F] leading-none text-center">
+            M.<br/>Elena
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-2">
+
+    <!-- 3 TARJETAS KPI SUPERIORES -->
+    <section class="grid grid-cols-3 gap-2.5 mb-3.5">
+      <!-- Por Cobrar -->
+      <div class="kpi-card p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-[#6E6960]">Por Cobrar</span>
+          <span class="w-4 h-4 rounded-full border border-[#D96B27] text-[#D96B27] flex items-center justify-center text-[10px] font-extrabold">!</span>
+        </div>
+        <p id="kpiPorCobrar" class="text-[17px] font-extrabold text-[#D96B27] tracking-tight">S/ 0.00</p>
+      </div>
+
+      <!-- Por Entregar -->
+      <div class="kpi-card p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-[#6E6960]">Por Entregar</span>
+          <svg class="w-4 h-4 text-[#B57B2A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+        </div>
+        <p id="kpiPorEntregar" class="text-[17px] font-extrabold text-[#1F1D1A] tracking-tight">0 ped.</p>
+      </div>
+
+      <!-- Cobrado -->
+      <div class="kpi-card p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-[#6E6960]">Cobrado</span>
+          <span class="w-4 h-4 rounded-full border border-[#356345] text-[#356345] flex items-center justify-center text-[9px] font-extrabold">✓</span>
+        </div>
+        <p id="kpiCobrado" class="text-[17px] font-extrabold text-[#356345] tracking-tight">S/ 0.00</p>
+      </div>
+    </section>
+
+    <!-- BUSCADOR -->
+    <div id="wrapBuscador" class="mb-3">
+      <div class="relative">
+        <svg class="w-4 h-4 text-[#9C968B] absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" id="inputBusqueda" oninput="renderizarActual()" placeholder="Buscar cliente por nombre..." class="w-full bg-white border border-[#EAE6DF] rounded-2xl pl-10 pr-4 py-2.5 text-sm text-[#1F1D1A] placeholder-[#9C968B] focus:outline-none focus:border-[#E8641C]" />
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 1: COBRANZAS                       -->
+    <!-- ========================================== -->
+    <section id="vistaCobranzas" class="space-y-3">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button onclick="setFiltroCobro('todos')" id="fTodos" class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#1F1D1A] text-white whitespace-nowrap">
+          Todos
+        </button>
+        <button onclick="setFiltroCobro('deuda')" id="fDeuda" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#57534A] border border-[#E6E2DA] whitespace-nowrap">
+          Con Deuda
+        </button>
+        <button onclick="setFiltroCobro('pagados')" id="fPagados" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#57534A] border border-[#E6E2DA] whitespace-nowrap">
+          Pagados
+        </button>
+      </div>
+
+      <div id="listaCobranzas" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 2: ENTREGAS                        -->
+    <!-- ========================================== -->
+    <section id="vistaEntregas" class="hidden space-y-3">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button onclick="setFiltroEntrega('todos')" id="feTodos" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#1F1D1A] text-white whitespace-nowrap">Todos</button>
+        <button onclick="setFiltroEntrega('Por pedir a Natura')" id="fePedir" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-[#57534A] border border-[#E6E2DA] whitespace-nowrap">Por Pedir</button>
+        <button onclick="setFiltroEntrega('En camino')" id="feCamino" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-[#57534A] border border-[#E6E2DA] whitespace-nowrap">En Camino</button>
+        <button onclick="setFiltroEntrega('Entregado')" id="feEntregado" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-[#57534A] border border-[#E6E2DA] whitespace-nowrap">Entregados</button>
+      </div>
+
+      <div id="listaEntregas" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 3: NUEVO PEDIDO (+)                -->
+    <!-- ========================================== -->
+    <section id="vistaNuevo" class="hidden">
+      <div class="card-natura p-4 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-[#F2EFE9] pb-2.5">
+          <div>
+            <h2 class="text-base font-extrabold text-[#1F1D1A]">Registrar Nuevo Pedido</h2>
+            <p class="text-[11px] text-[#78736A]">Se guarda en la nube para ambos</p>
+          </div>
+          <span id="badgeAutorForm" class="text-[11px] font-extrabold bg-[#EBF3EE] text-[#356345] px-2.5 py-1 rounded-full">
+            Reg: César
+          </span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Nombre del Cliente *</label>
+          <input type="text" id="inCliente" placeholder="Ej. Claudia Torres" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">WhatsApp (9 dígitos, opcional)</label>
+          <input type="tel" id="inTelefono" placeholder="Ej. 987654321" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-[#4A463F]">Productos del Pedido *</label>
+            <button type="button" onclick="abrirSelectorCatalogo()" class="text-[11px] font-extrabold text-[#E8641C] underline">+ Elegir del Catálogo</button>
+          </div>
+          <textarea id="inProductos" rows="2" placeholder="Ej. 1x Kaiak Clásico Masculino 100ml" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Total Venta (S/) *</label>
+            <input type="number" step="0.10" id="inTotal" placeholder="0.00" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-[#1F1D1A] focus:outline-none focus:border-[#E8641C]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Estado Entrega</label>
+            <select id="inEstado" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#E8641C]">
+              <option value="Por pedir a Natura">Por pedir a Natura</option>
+              <option value="En camino">En camino</option>
+              <option value="Entregado">Entregado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-[#FAF7F2] border border-[#EAE6DF] rounded-2xl p-3 space-y-2">
+          <p class="text-xs font-extrabold text-[#4A463F]">¿Dejó adelanto ahora? (Opcional)</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <input type="number" step="0.10" id="inAdelanto" placeholder="Monto S/ 0.00" class="w-full bg-white border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#E8641C]" />
+            <select id="inMetodo" class="w-full bg-white border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-[#E8641C]">
+              <option value="Yape">Yape</option>
+              <option value="Plin">Plin</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia">Transferencia</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnGuardarPedido" onclick="guardarPedido()" class="w-full bg-[#E8641C] text-white font-extrabold py-3.5 rounded-2xl shadow-sm active:scale-[0.99] transition-transform text-sm">
+          Guardar Pedido
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 4: CATÁLOGO Y STOCK EN CASA        -->
+    <!-- ========================================== -->
+    <section id="vistaCatalogo" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-[#1F1D1A]">Catálogo y Stock en Casa</h2>
+          <p class="text-[11px] text-[#78736A]">Productos disponibles para entrega inmediata</p>
+        </div>
+        <button onclick="abrirModalProducto()" class="bg-[#356345] text-white text-xs font-extrabold px-3.5 py-2 rounded-full shadow-xs">
+          + Producto
+        </button>
+      </div>
+
+      <div id="listaCatalogo" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR DE 4 PESTAÑAS CON BOTÓN CENTRAL VERDE -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-[#ECE8E0] z-30 px-2 pt-1.5 pb-2">
+    <div class="max-w-md mx-auto grid grid-cols-4 items-end">
+      <!-- 1. Cobranzas -->
+      <button onclick="cambiarTab('cobranzas')" id="navCobranzas" class="flex flex-col items-center justify-center py-1 text-[#E8641C] font-extrabold">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        </svg>
+        <span class="text-[11px]">Cobranzas</span>
+      </button>
+
+      <!-- 2. Entregas -->
+      <button onclick="cambiarTab('entregas')" id="navEntregas" class="flex flex-col items-center justify-center py-1 text-[#78736A] font-semibold">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1"/>
+        </svg>
+        <span class="text-[11px]">Entregas</span>
+      </button>
+
+      <!-- 3. Nuevo (Botón Circular Verde Elevado) -->
+      <button onclick="cambiarTab('nuevo')" id="navNuevo" class="flex flex-col items-center justify-center -mt-5 text-[#78736A] font-semibold">
+        <div id="circuloNuevo" class="w-12 h-12 rounded-full bg-[#356345] text-white flex items-center justify-center shadow-md border-4 border-white mb-0.5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/>
+          </svg>
+        </div>
+        <span class="text-[11px]">Nuevo</span>
+      </button>
+
+      <!-- 4. Catálogo -->
+      <button onclick="cambiarTab('catalogo')" id="navCatalogo" class="flex flex-col items-center justify-center py-1 text-[#78736A] font-semibold">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+        </svg>
+        <span class="text-[11px]">Catálogo</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL + ABONO -->
+  <div id="modalAbono" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#E8641C]">Registrar Abono</span>
+          <h3 id="abonoTituloCliente" class="text-lg font-extrabold text-[#1F1D1A]">Cliente</h3>
+        </div>
+        <button onclick="cerrarModal('modalAbono')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+
+      <div class="bg-[#FDF4EE] border border-[#F5DFD0] rounded-2xl p-3 mb-4 flex items-center justify-between">
+        <span class="text-xs font-bold text-[#9A4212]">Saldo pendiente:</span>
+        <span id="abonoSaldoTexto" class="text-base font-extrabold text-[#D96B27]">S/ 0.00</span>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold text-[#4A463F]">Monto que abona (S/)</label>
+            <button type="button" onclick="llenarSaldoCompleto()" class="text-[11px] font-extrabold text-[#356345] underline">Pagar todo el saldo</button>
+          </div>
+          <input type="number" step="0.10" id="abonoMonto" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-lg font-extrabold focus:outline-none focus:border-[#E8641C]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1.5">Medio de Pago</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectMetodo('Yape')" id="mYape" class="py-2.5 rounded-xl text-xs font-extrabold border-2 border-[#742284] bg-[#F8F0FA] text-[#742284]">Yape</button>
+            <button type="button" onclick="selectMetodo('Plin')" id="mPlin" class="py-2.5 rounded-xl text-xs font-extrabold border border-[#E6E2DA] text-[#57534A]">Plin</button>
+            <button type="button" onclick="selectMetodo('Efectivo')" id="mEfectivo" class="py-2.5 rounded-xl text-xs font-extrabold border border-[#E6E2DA] text-[#57534A]">Efectivo</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Captura / Constancia Yape o Plin (Opcional)</label>
+          <input type="file" accept="image/*" id="abonoFoto" class="w-full text-xs text-[#78736A] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#FAF7F2] file:text-[#E8641C]" />
+        </div>
+
+        <button id="btnConfirmarAbono" onclick="confirmarAbono()" class="w-full bg-[#E8641C] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-sm">
+          Confirmar Abono
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONSTANCIAS / HISTORIAL DE PAGOS -->
+  <div id="modalHistorial" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[82vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#78736A]">Detalle de Pagos</span>
+          <h3 id="histClienteTitulo" class="text-base font-extrabold text-[#1F1D1A]">Cliente</h3>
+        </div>
+        <button onclick="cerrarModal('modalHistorial')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div id="histContenedor" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- MODAL AGREGAR PRODUCTO AL CATÁLOGO -->
+  <div id="modalProducto" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-[#1F1D1A]">Nuevo Producto en Catálogo</h3>
+        <button onclick="cerrarModal('modalProducto')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Nombre del Producto *</label>
+          <input type="text" id="prodNombre" placeholder="Ej. Kaiak Clásico Masculino 100ml" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Precio Catálogo (S/) *</label>
+            <input type="number" step="0.10" id="prodPrecio" placeholder="118.00" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Stock en Casa</label>
+            <input type="number" id="prodStock" value="1" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+        </div>
+        <button onclick="guardarProductoCatalogo()" class="w-full bg-[#356345] text-white font-extrabold py-3.5 rounded-2xl text-sm">
+          Guardar en Catálogo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ELEGIR PRODUCTO DESDE NUEVO PEDIDO -->
+  <div id="modalElegirProd" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[75vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text
