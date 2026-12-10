@@ -120,7 +120,7 @@
         <div class="flex items-center justify-between border-b border-[#F2EFE9] pb-2.5">
           <div>
             <h2 class="text-base font-extrabold text-[#1F1D1A]">Registrar Nuevo Pedido</h2>
-            <p class="text-[11px] text-[#78736A]">Se guarda en la nube para ambos</p>
+            <p class="text-[11px] text-[#78736A]">Selecciona artículos completos del catálogo</p>
           </div>
           <span id="badgeAutorForm" class="text-[11px] font-extrabold bg-[#EBF3EE] text-[#356345] px-2.5 py-1 rounded-full">Reg: César</span>
         </div>
@@ -147,14 +147,16 @@
           <input type="tel" id="inTelefono" placeholder="Ej. 987654321" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]" />
         </div>
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-[#4A463F]">Productos del Pedido *</label>
-            <div class="flex items-center gap-3">
-              <button type="button" id="btnLimpiarProds" onclick="limpiarSeleccionCatalogo()" class="hidden text-[11px] font-bold text-[#8C867C] underline">Limpiar</button>
-              <button type="button" onclick="abrirSelectorCatalogo()" class="text-[11px] font-extrabold text-[#E8641C] underline">+ Elegir del Catálogo</button>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-[#4A463F]">Artículos del Pedido *</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="abrirItemManual('nuevo')" class="text-[11px] font-bold text-[#78736A] underline">+ Manual</button>
+              <button type="button" onclick="abrirSelectorCatalogo('nuevo')" class="text-[11px] font-extrabold bg-[#FDF4EE] text-[#E8641C] border border-[#F5DFD0] px-2.5 py-1 rounded-full">+ Catálogo</button>
             </div>
           </div>
-          <textarea id="inProductos" rows="2" placeholder="Ej. 1x Kaiak Clásico Masculino 100ml" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]"></textarea>
+          <div id="listaItemsNuevo" class="space-y-2 bg-[#FAF7F2] border border-[#E6E2DA] rounded-2xl p-2.5 min-h-[62px]">
+            <p class="text-xs text-[#9C968B] text-center py-2">Toca <strong>+ Catálogo</strong> para agregar artículos</p>
+          </div>
           <div id="infoStockAuto" class="hidden mt-1.5 bg-[#FDF4EE] border border-[#F5DFD0] rounded-xl px-3 py-1.5 flex items-center justify-between">
             <span class="text-[11px] font-bold text-[#9A4212]">Stock en casa a descontar:</span>
             <span id="txtStockAuto" class="text-[11px] font-extrabold text-[#D96B27]">0 und.</span>
@@ -167,7 +169,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-[#4A463F] mb-1">Total Venta (S/) *</label>
-            <input type="number" step="0.10" id="inTotal" placeholder="0.00" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-[#1F1D1A] focus:outline-none focus:border-[#E8641C]" />
+            <input type="number" step="0.10" id="inTotal" readonly placeholder="0.00" class="w-full bg-[#F3EFE8] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-[#1F1D1A] cursor-not-allowed" />
           </div>
           <div>
             <label class="block text-xs font-bold text-[#4A463F] mb-1">Estado Entrega</label>
@@ -338,7 +340,7 @@
   </div>
 
   <div id="modalEditarPedido" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
-    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[90vh] overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
         <div>
           <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#E8641C]">Gestionar Registro</span>
@@ -363,18 +365,50 @@
             <input type="tel" id="edTelefono" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-[#4A463F] mb-1">Total Venta (S/) *</label>
-            <input type="number" step="0.10" id="edTotal" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-extrabold" />
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Total Recalculado (S/)</label>
+            <input type="number" step="0.10" id="edTotal" readonly class="w-full bg-[#F3EFE8] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-extrabold text-[#1F1D1A] cursor-not-allowed" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-bold text-[#4A463F] mb-1">Productos *</label>
-          <textarea id="edProductos" rows="2" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm"></textarea>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-[#4A463F]">Artículos del Pedido *</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="abrirItemManual('editar')" class="text-[11px] font-bold text-[#78736A] underline">+ Manual</button>
+              <button type="button" onclick="abrirSelectorCatalogo('editar')" class="text-[11px] font-extrabold bg-[#FDF4EE] text-[#E8641C] border border-[#F5DFD0] px-2.5 py-1 rounded-full">+ Catálogo</button>
+            </div>
+          </div>
+          <div id="listaItemsEditar" class="space-y-2 bg-[#FAF7F2] border border-[#E6E2DA] rounded-2xl p-2.5 min-h-[60px]"></div>
         </div>
-        <button onclick="guardarEdicionPedido()" class="w-full bg-[#E8641C] text-white font-extrabold py-3 rounded-2xl text-sm">Guardar Cambios</button>
+        <button id="btnGuardarEdicion" onclick="guardarEdicionPedido()" class="w-full bg-[#E8641C] text-white font-extrabold py-3 rounded-2xl text-sm">Guardar Cambios y Actualizar</button>
         <div class="pt-2 border-t border-[#F2EFE9]">
           <button id="btnEliminarPedido" onclick="eliminarPedidoActual()" class="w-full py-2.5 rounded-xl bg-[#FCE8E6] text-[#C5221F] text-xs font-extrabold">Eliminar este pedido permanentemente</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalItemManual" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-[#1F1D1A]">Agregar Artículo Fuera de Catálogo</h3>
+        <button onclick="cerrarModal('modalItemManual')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Nombre del Artículo *</label>
+          <input type="text" id="manNombre" placeholder="Ej. Bolsa regalo Natura" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Precio Unitario (S/) *</label>
+            <input type="number" step="0.10" id="manPrecio" placeholder="15.00" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-extrabold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Cantidad</label>
+            <input type="number" id="manCant" value="1" min="1" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+          </div>
+        </div>
+        <button onclick="confirmarItemManual()" class="w-full bg-[#356345] text-white font-extrabold py-3 rounded-2xl text-sm">Agregar Artículo</button>
       </div>
     </div>
   </div>
@@ -441,8 +475,13 @@
     let filtroCiclo = 'todos';
     let pedidos = [], pagos = [], productos = [];
     let abonoPedidoId = null, abonoSaldoMax = 0, metodoPago = 'Yape';
-    let gananciaAcumuladaForm = 0;
-    let itemsSeleccionadosPedido = {};
+
+    // Listas estructuradas de artículos completos: [{ id, nombre, precio, ganancia, cant }]
+    let itemsNuevo = [];
+    let itemsEditar = [];
+    let itemsEditarOriginal = [];
+    let modoSelector = 'nuevo';
+
     let pedidoEditandoId = null, confirmarBorradoPaso = false;
     let comprobanteDataUrl = '', comprobantePedidoActual = null;
 
@@ -559,8 +598,7 @@
       lista.forEach(ped => {
         totalVendido += Number(ped.total) || 0;
         totalCosto += estimarCostoPedido(ped);
-        const pgs = getPagosPedido(ped.id);
-        pgs.forEach(pg => {
+        getPagosPedido(ped.id).forEach(pg => {
           const m = Number(pg.monto) || 0;
           totalCobrado += m;
           const met = pg.metodo || 'Efectivo';
@@ -605,25 +643,17 @@
         const pag = getPagosPedido(ped.id).reduce((s, x) => s + Number(x.monto), 0);
         const saldo = Math.max(0, tot - pag);
         filas.push([
-          esc(fecha),
-          esc(ped.ciclo || 'Sin ciclo'),
-          esc(ped.cliente_nombre),
-          esc(ped.cliente_telefono || ''),
-          esc(ped.detalle_productos),
-          tot.toFixed(2),
-          pag.toFixed(2),
-          saldo.toFixed(2),
-          esc(ped.estado_entrega),
-          esc(ped.registrado_por)
+          esc(fecha), esc(ped.ciclo || 'Sin ciclo'), esc(ped.cliente_nombre), esc(ped.cliente_telefono || ''),
+          esc(ped.detalle_productos), tot.toFixed(2), pag.toFixed(2), saldo.toFixed(2),
+          esc(ped.estado_entrega), esc(ped.registrado_por)
         ].join(','));
       });
       const csv = '\uFEFF' + filas.join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const nombreCiclo = (filtroCiclo === 'todos' ? 'Todos_Ciclos' : filtroCiclo).replace(/\s+/g, '_');
       a.href = url;
-      a.download = `Natura_Control_${nombreCiclo}.csv`;
+      a.download = `Natura_Control_${(filtroCiclo === 'todos' ? 'Todos_Ciclos' : filtroCiclo).replace(/\s+/g, '_')}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast('Excel descargado');
@@ -764,26 +794,168 @@
       if (!error) { toast(`Entrega: ${siguiente}`); cargarTodo(); }
     }
 
-    function limpiarSeleccionCatalogo() {
-      itemsSeleccionadosPedido = {};
-      gananciaAcumuladaForm = 0;
-      document.getElementById('inProductos').value = '';
-      document.getElementById('inTotal').value = '';
-      document.getElementById('infoGananciaPedido').classList.add('hidden');
-      document.getElementById('infoStockAuto').classList.add('hidden');
-      document.getElementById('btnLimpiarProds').classList.add('hidden');
+    // --- GESTIÓN ESTRUCTURADA DE ARTÍCULOS COMPLETOS ---
+    function renderListaItems(modo) {
+      const lista = modo === 'nuevo' ? itemsNuevo : itemsEditar;
+      const cont = document.getElementById(modo === 'nuevo' ? 'listaItemsNuevo' : 'listaItemsEditar');
+      const inputTotal = document.getElementById(modo === 'nuevo' ? 'inTotal' : 'edTotal');
+
+      if (lista.length === 0) {
+        cont.innerHTML = `<p class="text-xs text-[#9C968B] text-center py-2">Toca <strong>+ Catálogo</strong> para agregar artículos</p>`;
+        inputTotal.value = '';
+        if (modo === 'nuevo') {
+          document.getElementById('infoGananciaPedido').classList.add('hidden');
+          document.getElementById('infoStockAuto').classList.add('hidden');
+        }
+        return;
+      }
+
+      let totalCalculado = 0;
+      let gananciaTotal = 0;
+      let stockDescontar = 0;
+
+      cont.innerHTML = lista.map((it, idx) => {
+        const sub = Number(it.precio) * it.cant;
+        totalCalculado += sub;
+        gananciaTotal += (Number(it.ganancia) || 0) * it.cant;
+        if (it.id) {
+          const pr = productos.find(x => String(x.id) === String(it.id));
+          if (pr && Number(pr.stock_casa) > 0) stockDescontar += Math.min(Number(pr.stock_casa), it.cant);
+        }
+        return `
+          <div class="bg-white border border-[#EAE6DF] rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-[#1F1D1A] truncate">${it.nombre}</p>
+              <span class="text-[11px] font-bold text-[#E8641C]">S/ ${Number(it.precio).toFixed(2)} c/u • Sub: S/ ${sub.toFixed(2)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="cambiarCantItem('${modo}', ${idx}, -1)" class="w-6 h-6 rounded-lg bg-[#FAF7F2] border border-[#E6E2DA] text-xs font-extrabold">-</button>
+              <span class="text-xs font-extrabold px-1">${it.cant}</span>
+              <button type="button" onclick="cambiarCantItem('${modo}', ${idx}, 1)" class="w-6 h-6 rounded-lg bg-[#FAF7F2] border border-[#E6E2DA] text-xs font-extrabold">+</button>
+              <button type="button" onclick="eliminarItem('${modo}', ${idx})" class="w-6 h-6 rounded-lg bg-[#FCE8E6] text-[#C5221F] text-xs font-extrabold ml-1">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      inputTotal.value = totalCalculado.toFixed(2);
+
+      if (modo === 'nuevo') {
+        if (gananciaTotal > 0) {
+          document.getElementById('txtGananciaPedido').textContent = `S/ ${gananciaTotal.toFixed(2)}`;
+          document.getElementById('infoGananciaPedido').classList.remove('hidden');
+        } else {
+          document.getElementById('infoGananciaPedido').classList.add('hidden');
+        }
+        if (stockDescontar > 0) {
+          document.getElementById('txtStockAuto').textContent = `${stockDescontar} und. del inventario`;
+          document.getElementById('infoStockAuto').classList.remove('hidden');
+        } else {
+          document.getElementById('infoStockAuto').classList.add('hidden');
+        }
+      }
+    }
+
+    function cambiarCantItem(modo, idx, delta) {
+      const lista = modo === 'nuevo' ? itemsNuevo : itemsEditar;
+      if (!lista[idx]) return;
+      lista[idx].cant += delta;
+      if (lista[idx].cant <= 0) lista.splice(idx, 1);
+      renderListaItems(modo);
+    }
+
+    function eliminarItem(modo, idx) {
+      const lista = modo === 'nuevo' ? itemsNuevo : itemsEditar;
+      lista.splice(idx, 1);
+      renderListaItems(modo);
+    }
+
+    function serializarItems(lista) {
+      return lista.map(it => `${it.cant}x ${it.nombre}`).join(' + ');
+    }
+
+    function parsearDetalleAItems(detalle, totalFallback) {
+      const partes = (detalle || '').split(/\s*\+\s*/).filter(Boolean);
+      const resultado = [];
+      partes.forEach(p => {
+        const m = p.match(/^(\d+)x\s*(.+)$/i);
+        const cant = m ? parseInt(m[1]) : 1;
+        const nombre = (m ? m[2] : p).trim();
+        const pr = productos.find(x => x.nombre.toLowerCase().trim() === nombre.toLowerCase());
+        if (pr) {
+          const g = Number(pr.precio_costo) > 0 ? (Number(pr.precio_catalogo) - Number(pr.precio_costo)) : 0;
+          resultado.push({ id: pr.id, nombre: pr.nombre, precio: Number(pr.precio_catalogo), ganancia: g, cant });
+        } else {
+          const precioEst = partes.length === 1 ? (Number(totalFallback) / cant) : 0;
+          resultado.push({ id: null, nombre, precio: precioEst, ganancia: 0, cant });
+        }
+      });
+      return resultado;
+    }
+
+    function abrirSelectorCatalogo(modo) {
+      modoSelector = modo;
+      const box = document.getElementById('listaElegirProd');
+      box.innerHTML = productos.length === 0
+        ? `<p class="text-xs text-[#8C867C] text-center py-4">Aún no tienes productos cargados en la pestaña Catálogo.</p>`
+        : productos.map(p => {
+            const g = (Number(p.precio_costo) > 0) ? (Number(p.precio_catalogo) - Number(p.precio_costo)) : 0;
+            const enStock = Number(p.stock_casa) > 0;
+            return `<button type="button" onclick="agregarProdALista('${p.id}', '${p.nombre.replace(/'/g, "\\'")}', ${p.precio_catalogo}, ${g})" class="w-full text-left p-2.5 rounded-2xl bg-[#FAF7F2] flex justify-between items-center gap-2.5 border border-[#EFECE6]">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${p.foto_url ? `<img src="${p.foto_url}" class="w-10 h-10 rounded-xl object-cover shrink-0"/>` : `<div class="w-10 h-10 rounded-xl bg-[#FDF4EE] text-[#E8641C] flex items-center justify-center font-extrabold text-xs shrink-0">${p.nombre.substring(0,2).toUpperCase()}</div>`}
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-[#1F1D1A] truncate">${p.nombre}</p>
+                  <p class="text-[10px] font-semibold ${enStock ? 'text-[#356345]' : 'text-[#8C867C]'}">${enStock ? `✓ ${p.stock_casa} en casa` : 'Bajo pedido'} ${g > 0 ? `• Ganas S/ ${g.toFixed(2)}` : ''}</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-[#E8641C] shrink-0">S/ ${Number(p.precio_catalogo).toFixed(2)}</span>
+            </button>`;
+          }).join('');
+      document.getElementById('modalElegirProd').classList.remove('hidden'); document.getElementById('modalElegirProd').classList.add('flex');
+    }
+
+    function agregarProdALista(id, nombre, precio, ganancia) {
+      const lista = modoSelector === 'nuevo' ? itemsNuevo : itemsEditar;
+      const existente = lista.find(x => String(x.id) === String(id));
+      if (existente) {
+        existente.cant += 1;
+      } else {
+        lista.push({ id, nombre, precio: Number(precio), ganancia: Number(ganancia) || 0, cant: 1 });
+      }
+      renderListaItems(modoSelector);
+      cerrarModal('modalElegirProd');
+    }
+
+    function abrirItemManual(modo) {
+      modoSelector = modo;
+      document.getElementById('manNombre').value = '';
+      document.getElementById('manPrecio').value = '';
+      document.getElementById('manCant').value = '1';
+      document.getElementById('modalItemManual').classList.remove('hidden');
+      document.getElementById('modalItemManual').classList.add('flex');
+    }
+
+    function confirmarItemManual() {
+      const nombre = document.getElementById('manNombre').value.trim();
+      const precio = parseFloat(document.getElementById('manPrecio').value);
+      const cant = parseInt(document.getElementById('manCant').value) || 1;
+      if (!nombre || isNaN(precio) || precio <= 0) { toast('Completa nombre y precio válido'); return; }
+      const lista = modoSelector === 'nuevo' ? itemsNuevo : itemsEditar;
+      lista.push({ id: null, nombre, precio, ganancia: 0, cant });
+      renderListaItems(modoSelector);
+      cerrarModal('modalItemManual');
     }
 
     async function guardarPedido() {
       const cliente = document.getElementById('inCliente').value.trim();
       const ciclo = document.getElementById('inCiclo').value.trim() || 'Sin ciclo';
       const telefono = document.getElementById('inTelefono').value.trim();
-      const prods = document.getElementById('inProductos').value.trim();
+      const prods = serializarItems(itemsNuevo);
       const total = parseFloat(document.getElementById('inTotal').value);
       const estado = document.getElementById('inEstado').value;
       const adelanto = parseFloat(document.getElementById('inAdelanto').value) || 0;
       const metodo = document.getElementById('inMetodo').value;
-      if (!cliente || !prods || isNaN(total) || total <= 0) { toast('Completa cliente, productos y total'); return; }
+      if (!cliente || itemsNuevo.length === 0 || isNaN(total) || total <= 0) { toast('Completa cliente y agrega al menos 1 artículo'); return; }
       localStorage.setItem('natura_ultimo_ciclo', ciclo);
       const btn = document.getElementById('btnGuardarPedido');
       btn.disabled = true; btn.textContent = 'Guardando...';
@@ -792,20 +964,21 @@
       if (adelanto > 0 && creado) await sb.from('pagos').insert([{ pedido_id: creado.id, monto: adelanto, metodo, registrado_por: usuario }]);
 
       let descontados = 0;
-      for (const prodId of Object.keys(itemsSeleccionadosPedido)) {
-        const cantPedida = itemsSeleccionadosPedido[prodId];
-        const prodActual = productos.find(x => String(x.id) === String(prodId));
+      for (const it of itemsNuevo) {
+        if (!it.id) continue;
+        const prodActual = productos.find(x => String(x.id) === String(it.id));
         if (prodActual && Number(prodActual.stock_casa) > 0) {
-          const nuevoStock = Math.max(0, Number(prodActual.stock_casa) - cantPedida);
+          const nuevoStock = Math.max(0, Number(prodActual.stock_casa) - it.cant);
           await sb.from('productos').update({ stock_casa: nuevoStock }).eq('id', prodActual.id);
-          descontados += Math.min(Number(prodActual.stock_casa), cantPedida);
+          descontados += Math.min(Number(prodActual.stock_casa), it.cant);
         }
       }
 
       document.getElementById('inCliente').value = '';
       document.getElementById('inTelefono').value = '';
       document.getElementById('inAdelanto').value = '';
-      limpiarSeleccionCatalogo();
+      itemsNuevo = [];
+      renderListaItems('nuevo');
       btn.disabled = false; btn.textContent = 'Guardar Pedido';
       toast(descontados > 0 ? `¡Pedido guardado! (-${descontados} und. de stock)` : '¡Pedido registrado!');
       cambiarTab('cobranzas'); cargarTodo();
@@ -820,8 +993,9 @@
       document.getElementById('edCliente').value = ped.cliente_nombre || '';
       document.getElementById('edCiclo').value = ped.ciclo || '';
       document.getElementById('edTelefono').value = ped.cliente_telefono || '';
-      document.getElementById('edTotal').value = Number(ped.total) || 0;
-      document.getElementById('edProductos').value = ped.detalle_productos || '';
+      itemsEditar = parsearDetalleAItems(ped.detalle_productos, ped.total);
+      itemsEditarOriginal = JSON.parse(JSON.stringify(itemsEditar));
+      renderListaItems('editar');
       document.getElementById('modalEditarPedido').classList.remove('hidden');
       document.getElementById('modalEditarPedido').classList.add('flex');
     }
@@ -831,10 +1005,36 @@
       const ciclo = document.getElementById('edCiclo').value.trim() || 'Sin ciclo';
       const telefono = document.getElementById('edTelefono').value.trim();
       const total = parseFloat(document.getElementById('edTotal').value);
-      const prods = document.getElementById('edProductos').value.trim();
-      if (!cliente || !prods || isNaN(total) || total <= 0) { toast('Completa los campos obligatorios'); return; }
+      const prods = serializarItems(itemsEditar);
+      if (!cliente || itemsEditar.length === 0 || isNaN(total) || total <= 0) { toast('Completa cliente y mantén al menos 1 artículo'); return; }
+
+      const btn = document.getElementById('btnGuardarEdicion');
+      btn.disabled = true; btn.textContent = 'Actualizando...';
+
       const { error } = await sb.from('pedidos').update({ cliente_nombre: cliente, ciclo, cliente_telefono: telefono, total, detalle_productos: prods }).eq('id', pedidoEditandoId);
-      if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido actualizado'); cargarTodo(); }
+      if (!error) {
+        // Reconciliar diferencia de stock con inventario en casa
+        const idsAfectados = new Set([
+          ...itemsEditarOriginal.filter(x => x.id).map(x => String(x.id)),
+          ...itemsEditar.filter(x => x.id).map(x => String(x.id))
+        ]);
+        for (const pid of idsAfectados) {
+          const cantAntes = itemsEditarOriginal.filter(x => String(x.id) === pid).reduce((s, x) => s + x.cant, 0);
+          const cantAhora = itemsEditar.filter(x => String(x.id) === pid).reduce((s, x) => s + x.cant, 0);
+          const diff = cantAhora - cantAntes;
+          if (diff !== 0) {
+            const pr = productos.find(x => String(x.id) === pid);
+            if (pr) {
+              const nuevoStock = Math.max(0, Number(pr.stock_casa) - diff);
+              await sb.from('productos').update({ stock_casa: nuevoStock }).eq('id', pr.id);
+            }
+          }
+        }
+        cerrarModal('modalEditarPedido');
+        toast('Pedido y precios actualizados');
+        cargarTodo();
+      }
+      btn.disabled = false; btn.textContent = 'Guardar Cambios y Actualizar';
     }
 
     async function eliminarPedidoActual() {
@@ -843,9 +1043,17 @@
         document.getElementById('btnEliminarPedido').textContent = '⚠️ Toca de nuevo para confirmar borrado';
         return;
       }
+      // Devolver al stock en casa los artículos del catálogo que tenía este pedido
+      for (const it of itemsEditarOriginal) {
+        if (!it.id) continue;
+        const pr = productos.find(x => String(x.id) === String(it.id));
+        if (pr) {
+          await sb.from('productos').update({ stock_casa: Number(pr.stock_casa) + it.cant }).eq('id', pr.id);
+        }
+      }
       await sb.from('pagos').delete().eq('pedido_id', pedidoEditandoId);
       const { error } = await sb.from('pedidos').delete().eq('id', pedidoEditandoId);
-      if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido eliminado'); cargarTodo(); }
+      if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido eliminado y stock devuelto'); cargarTodo(); }
     }
 
     function generarComprobante(id) {
@@ -1005,54 +1213,6 @@
     }
 
     async function cambiarStock(id, nuevo) { if (nuevo >= 0) { await sb.from('productos').update({ stock_casa: nuevo }).eq('id', id); cargarTodo(); } }
-
-    function abrirSelectorCatalogo() {
-      const box = document.getElementById('listaElegirProd');
-      box.innerHTML = productos.length === 0
-        ? `<p class="text-xs text-[#8C867C] text-center py-4">Aún no tienes productos cargados en la pestaña Catálogo.</p>`
-        : productos.map(p => {
-            const g = (Number(p.precio_costo) > 0) ? (Number(p.precio_catalogo) - Number(p.precio_costo)) : 0;
-            const enStock = Number(p.stock_casa) > 0;
-            return `<button type="button" onclick="agregarProdAPedido('${p.id}', '${p.nombre.replace(/'/g, "\\'")}', ${p.precio_catalogo}, ${g})" class="w-full text-left p-2.5 rounded-2xl bg-[#FAF7F2] flex justify-between items-center gap-2.5 border border-[#EFECE6]">
-              <div class="flex items-center gap-2.5 min-w-0">
-                ${p.foto_url ? `<img src="${p.foto_url}" class="w-10 h-10 rounded-xl object-cover shrink-0"/>` : `<div class="w-10 h-10 rounded-xl bg-[#FDF4EE] text-[#E8641C] flex items-center justify-center font-extrabold text-xs shrink-0">${p.nombre.substring(0,2).toUpperCase()}</div>`}
-                <div class="min-w-0">
-                  <p class="text-xs font-extrabold text-[#1F1D1A] truncate">${p.nombre}</p>
-                  <p class="text-[10px] font-semibold ${enStock ? 'text-[#356345]' : 'text-[#8C867C]'}">${enStock ? `✓ ${p.stock_casa} en casa` : 'Bajo pedido'} ${g > 0 ? `• Ganas S/ ${g.toFixed(2)}` : ''}</p>
-                </div>
-              </div>
-              <span class="text-xs font-extrabold text-[#E8641C] shrink-0">S/ ${Number(p.precio_catalogo).toFixed(2)}</span>
-            </button>`;
-          }).join('');
-      document.getElementById('modalElegirProd').classList.remove('hidden'); document.getElementById('modalElegirProd').classList.add('flex');
-    }
-
-    function agregarProdAPedido(id, nombre, precio, ganancia) {
-      const txt = document.getElementById('inProductos'), tot = document.getElementById('inTotal');
-      txt.value = txt.value ? `${txt.value} + 1x ${nombre}` : `1x ${nombre}`;
-      tot.value = ((parseFloat(tot.value) || 0) + Number(precio)).toFixed(2);
-      itemsSeleccionadosPedido[id] = (itemsSeleccionadosPedido[id] || 0) + 1;
-      document.getElementById('btnLimpiarProds').classList.remove('hidden');
-
-      if (ganancia > 0) {
-        gananciaAcumuladaForm += Number(ganancia);
-        document.getElementById('txtGananciaPedido').textContent = `S/ ${gananciaAcumuladaForm.toFixed(2)}`;
-        document.getElementById('infoGananciaPedido').classList.remove('hidden');
-      }
-
-      let totalADescontar = 0;
-      Object.keys(itemsSeleccionadosPedido).forEach(pid => {
-        const pr = productos.find(x => String(x.id) === String(pid));
-        if (pr && Number(pr.stock_casa) > 0) {
-          totalADescontar += Math.min(Number(pr.stock_casa), itemsSeleccionadosPedido[pid]);
-        }
-      });
-      if (totalADescontar > 0) {
-        document.getElementById('txtStockAuto').textContent = `${totalADescontar} und. del inventario`;
-        document.getElementById('infoStockAuto').classList.remove('hidden');
-      }
-      cerrarModal('modalElegirProd');
-    }
 
     function abrirAbono(id, nombre, saldo) {
       abonoPedidoId = id; abonoSaldoMax = saldo;
