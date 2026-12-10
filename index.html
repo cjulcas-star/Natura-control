@@ -125,9 +125,16 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="text-xs font-bold text-[#4A463F]">Productos del Pedido *</label>
-            <button type="button" onclick="abrirSelectorCatalogo()" class="text-[11px] font-extrabold text-[#E8641C] underline">+ Elegir del Catálogo</button>
+            <div class="flex items-center gap-3">
+              <button type="button" id="btnLimpiarProds" onclick="limpiarSeleccionCatalogo()" class="hidden text-[11px] font-bold text-[#8C867C] underline">Limpiar</button>
+              <button type="button" onclick="abrirSelectorCatalogo()" class="text-[11px] font-extrabold text-[#E8641C] underline">+ Elegir del Catálogo</button>
+            </div>
           </div>
           <textarea id="inProductos" rows="2" placeholder="Ej. 1x Kaiak Clásico Masculino 100ml" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-[#E8641C]"></textarea>
+          <div id="infoStockAuto" class="hidden mt-1.5 bg-[#FDF4EE] border border-[#F5DFD0] rounded-xl px-3 py-1.5 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-[#9A4212]">Stock en casa a descontar:</span>
+            <span id="txtStockAuto" class="text-[11px] font-extrabold text-[#D96B27]">0 und.</span>
+          </div>
           <div id="infoGananciaPedido" class="hidden mt-1.5 bg-[#EBF3EE] border border-[#CEEAD6] rounded-xl px-3 py-1.5 flex items-center justify-between">
             <span class="text-[11px] font-bold text-[#2E6F40]">Ganancia neta estimada:</span>
             <span id="txtGananciaPedido" class="text-xs font-extrabold text-[#2E6F40]">S/ 0.00</span>
@@ -310,6 +317,7 @@
     let pedidos = [], pagos = [], productos = [];
     let abonoPedidoId = null, abonoSaldoMax = 0, metodoPago = 'Yape';
     let gananciaAcumuladaForm = 0;
+    let itemsSeleccionadosPedido = {};
 
     setUsuario(usuario);
 
@@ -332,7 +340,7 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2600);
+      setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     async function cargarTodo() {
@@ -503,6 +511,16 @@
       if (!error) { toast(`Entrega: ${siguiente}`); cargarTodo(); }
     }
 
+    function limpiarSeleccionCatalogo() {
+      itemsSeleccionadosPedido = {};
+      gananciaAcumuladaForm = 0;
+      document.getElementById('inProductos').value = '';
+      document.getElementById('inTotal').value = '';
+      document.getElementById('infoGananciaPedido').classList.add('hidden');
+      document.getElementById('infoStockAuto').classList.add('hidden');
+      document.getElementById('btnLimpiarProds').classList.add('hidden');
+    }
+
     async function guardarPedido() {
       const cliente = document.getElementById('inCliente').value.trim();
       const telefono = document.getElementById('inTelefono').value.trim();
@@ -517,10 +535,27 @@
       const { data: creado, error } = await sb.from('pedidos').insert([{ cliente_nombre: cliente, cliente_telefono: telefono, detalle_productos: prods, total, estado_entrega: estado, registrado_por: usuario }]).select().single();
       if (error) { toast('Error al guardar en Supabase'); btn.disabled = false; btn.textContent = 'Guardar Pedido'; return; }
       if (adelanto > 0 && creado) await sb.from('pagos').insert([{ pedido_id: creado.id, monto: adelanto, metodo, registrado_por: usuario }]);
-      document.getElementById('inCliente').value = ''; document.getElementById('inTelefono').value = ''; document.getElementById('inProductos').value = ''; document.getElementById('inTotal').value = ''; document.getElementById('inAdelanto').value = '';
-      gananciaAcumuladaForm = 0; document.getElementById('infoGananciaPedido').classList.add('hidden');
+
+      // Descuento automático de stock en casa
+      let descontados = 0;
+      const idsSeleccionados = Object.keys(itemsSeleccionadosPedido);
+      for (const prodId of idsSeleccionados) {
+        const cantPedida = itemsSeleccionadosPedido[prodId];
+        const prodActual = productos.find(x => String(x.id) === String(prodId));
+        if (prodActual && Number(prodActual.stock_casa) > 0) {
+          const nuevoStock = Math.max(0, Number(prodActual.stock_casa) - cantPedida);
+          await sb.from('productos').update({ stock_casa: nuevoStock }).eq('id', prodActual.id);
+          descontados += Math.min(Number(prodActual.stock_casa), cantPedida);
+        }
+      }
+
+      document.getElementById('inCliente').value = '';
+      document.getElementById('inTelefono').value = '';
+      document.getElementById('inAdelanto').value = '';
+      limpiarSeleccionCatalogo();
       btn.disabled = false; btn.textContent = 'Guardar Pedido';
-      toast('¡Pedido registrado!'); cambiarTab('cobranzas'); cargarTodo();
+      toast(descontados > 0 ? `¡Pedido guardado! (-${descontados} und. de stock)` : '¡Pedido registrado!');
+      cambiarTab('cobranzas'); cargarTodo();
     }
 
     function renderCatalogo(q) {
@@ -604,12 +639,13 @@
         ? `<p class="text-xs text-[#8C867C] text-center py-4">Aún no tienes productos cargados en la pestaña Catálogo.</p>`
         : productos.map(p => {
             const g = (Number(p.precio_costo) > 0) ? (Number(p.precio_catalogo) - Number(p.precio_costo)) : 0;
-            return `<button type="button" onclick="agregarProdAPedido('${p.nombre.replace(/'/g, "\\'")}', ${p.precio_catalogo}, ${g})" class="w-full text-left p-2.5 rounded-2xl bg-[#FAF7F2] flex justify-between items-center gap-2.5 border border-[#EFECE6]">
+            const enStock = Number(p.stock_casa) > 0;
+            return `<button type="button" onclick="agregarProdAPedido('${p.id}', '${p.nombre.replace(/'/g, "\\'")}', ${p.precio_catalogo}, ${g})" class="w-full text-left p-2.5 rounded-2xl bg-[#FAF7F2] flex justify-between items-center gap-2.5 border border-[#EFECE6]">
               <div class="flex items-center gap-2.5 min-w-0">
                 ${p.foto_url ? `<img src="${p.foto_url}" class="w-10 h-10 rounded-xl object-cover shrink-0"/>` : `<div class="w-10 h-10 rounded-xl bg-[#FDF4EE] text-[#E8641C] flex items-center justify-center font-extrabold text-xs shrink-0">${p.nombre.substring(0,2).toUpperCase()}</div>`}
                 <div class="min-w-0">
                   <p class="text-xs font-extrabold text-[#1F1D1A] truncate">${p.nombre}</p>
-                  <p class="text-[10px] font-semibold text-[#78736A]">Stock: ${p.stock_casa} und. ${g > 0 ? `• Ganas S/ ${g.toFixed(2)}` : ''}</p>
+                  <p class="text-[10px] font-semibold ${enStock ? 'text-[#356345]' : 'text-[#8C867C]'}">${enStock ? `✓ ${p.stock_casa} en casa` : 'Bajo pedido'} ${g > 0 ? `• Ganas S/ ${g.toFixed(2)}` : ''}</p>
                 </div>
               </div>
               <span class="text-xs font-extrabold text-[#E8641C] shrink-0">S/ ${Number(p.precio_catalogo).toFixed(2)}</span>
@@ -618,14 +654,29 @@
       document.getElementById('modalElegirProd').classList.remove('hidden'); document.getElementById('modalElegirProd').classList.add('flex');
     }
 
-    function agregarProdAPedido(nombre, precio, ganancia) {
+    function agregarProdAPedido(id, nombre, precio, ganancia) {
       const txt = document.getElementById('inProductos'), tot = document.getElementById('inTotal');
       txt.value = txt.value ? `${txt.value} + 1x ${nombre}` : `1x ${nombre}`;
       tot.value = ((parseFloat(tot.value) || 0) + Number(precio)).toFixed(2);
+      itemsSeleccionadosPedido[id] = (itemsSeleccionadosPedido[id] || 0) + 1;
+      document.getElementById('btnLimpiarProds').classList.remove('hidden');
+
       if (ganancia > 0) {
         gananciaAcumuladaForm += Number(ganancia);
         document.getElementById('txtGananciaPedido').textContent = `S/ ${gananciaAcumuladaForm.toFixed(2)}`;
         document.getElementById('infoGananciaPedido').classList.remove('hidden');
+      }
+
+      let totalADescontar = 0;
+      Object.keys(itemsSeleccionadosPedido).forEach(pid => {
+        const pr = productos.find(x => String(x.id) === String(pid));
+        if (pr && Number(pr.stock_casa) > 0) {
+          totalADescontar += Math.min(Number(pr.stock_casa), itemsSeleccionadosPedido[pid]);
+        }
+      });
+      if (totalADescontar > 0) {
+        document.getElementById('txtStockAuto').textContent = `${totalADescontar} und. del inventario`;
+        document.getElementById('infoStockAuto').classList.remove('hidden');
       }
       cerrarModal('modalElegirProd');
     }
