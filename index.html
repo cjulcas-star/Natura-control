@@ -77,14 +77,14 @@
       </div>
     </section>
 
-    <div id="wrapFiltroCiclo" class="mb-2.5 flex items-center justify-between bg-white border border-[#EAE6DF] rounded-2xl px-3.5 py-2">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-[#E8641C]"></span>
-        <span class="text-xs font-extrabold text-[#4A463F]">Campaña:</span>
+    <div id="wrapFiltroCiclo" class="mb-2.5 flex items-center justify-between gap-2 bg-white border border-[#EAE6DF] rounded-2xl px-3 py-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-[#E8641C] shrink-0"></span>
+        <select id="selectFiltroCiclo" onchange="cambiarFiltroCiclo(this.value)" class="bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-2.5 py-1 text-xs font-extrabold text-[#1F1D1A] focus:outline-none focus:border-[#E8641C] truncate">
+          <option value="todos">Todos los ciclos</option>
+        </select>
       </div>
-      <select id="selectFiltroCiclo" onchange="cambiarFiltroCiclo(this.value)" class="bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-1 text-xs font-extrabold text-[#1F1D1A] focus:outline-none focus:border-[#E8641C]">
-        <option value="todos">Todos los ciclos</option>
-      </select>
+      <button onclick="abrirBalanceCiclo()" class="px-3 py-1 rounded-xl bg-[#EBF3EE] text-[#356345] text-xs font-extrabold flex items-center gap-1 shrink-0">📊 Balance</button>
     </div>
 
     <div id="wrapBuscador" class="mb-3">
@@ -228,6 +228,45 @@
       </button>
     </div>
   </nav>
+  <div id="modalBalance" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#356345]">Cierre y Rentabilidad</span>
+          <h3 id="balTituloCiclo" class="text-lg font-extrabold text-[#1F1D1A]">Todos los ciclos</h3>
+        </div>
+        <button onclick="cerrarModal('modalBalance')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-[#FAF7F2] rounded-2xl p-3 border border-[#EAE6DF]">
+            <span class="text-[10px] font-bold uppercase text-[#8C867C]">Total Vendido</span>
+            <p id="balVendido" class="text-base font-extrabold text-[#1F1D1A] mt-0.5">S/ 0.00</p>
+            <span id="balCantPedidos" class="text-[10px] text-[#78736A]">0 pedidos</span>
+          </div>
+          <div class="bg-[#EBF3EE] rounded-2xl p-3 border border-[#CEEAD6]">
+            <span class="text-[10px] font-bold uppercase text-[#2E6F40]">Ganancia Neta Est.</span>
+            <p id="balGanancia" class="text-base font-extrabold text-[#2E6F40] mt-0.5">S/ 0.00</p>
+            <span id="balMargen" class="text-[10px] text-[#356345]">Margen según catálogo</span>
+          </div>
+        </div>
+        <div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF] space-y-2">
+          <p class="text-xs font-extrabold text-[#4A463F]">Estado de Caja y Cobranza</p>
+          <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Ya cobrado:</span><strong id="balCobrado" class="text-[#356345]">S/ 0.00</strong></div>
+          <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Pendiente por cobrar:</span><strong id="balPorCobrar" class="text-[#D96B27]">S/ 0.00</strong></div>
+          <div class="flex justify-between text-xs pt-1 border-t border-[#EAE6DF]"><span class="text-[#6E6960]">Costo mercadería est.:</span><strong id="balCosto" class="text-[#1F1D1A]">S/ 0.00</strong></div>
+        </div>
+        <div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF]">
+          <p class="text-xs font-extrabold text-[#4A463F] mb-2">Ingresos por Medio de Pago</p>
+          <div id="balMetodos" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+        <button onclick="exportarExcelCSV()" class="w-full bg-[#356345] text-white font-extrabold py-3.5 rounded-2xl text-sm shadow-xs flex items-center justify-center gap-2">
+          <span>↓ Descargar Reporte en Excel (.csv)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalAbono" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
     <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup">
       <div class="flex items-center justify-between mb-3">
@@ -492,6 +531,102 @@
       document.getElementById('kpiPorCobrar').textContent = `S/ ${porCobrar.toFixed(2)}`;
       document.getElementById('kpiPorEntregar').textContent = `${porEntregar} ped.`;
       document.getElementById('kpiCobrado').textContent = `S/ ${cobrado.toFixed(2)}`;
+    }
+
+    function estimarCostoPedido(ped) {
+      const detalle = (ped.detalle_productos || '').toLowerCase();
+      let costoTotal = 0, coincidencias = 0;
+      productos.forEach(pr => {
+        const nom = (pr.nombre || '').toLowerCase().trim();
+        if (nom && detalle.includes(nom) && Number(pr.precio_costo) > 0) {
+          const regex = new RegExp(`(\\d+)x\\s*${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
+          let match, cant = 0;
+          while ((match = regex.exec(detalle)) !== null) { cant += parseInt(match[1]) || 1; }
+          if (cant === 0) cant = 1;
+          costoTotal += Number(pr.precio_costo) * cant;
+          coincidencias++;
+        }
+      });
+      return coincidencias > 0 ? costoTotal : Number(ped.total) * 0.70;
+    }
+
+    function abrirBalanceCiclo() {
+      const lista = getPedidosPorCiclo();
+      const titulo = filtroCiclo === 'todos' ? 'Todos los ciclos' : filtroCiclo;
+      let totalVendido = 0, totalCobrado = 0, totalCosto = 0;
+      const porMetodo = { Yape: 0, Plin: 0, Efectivo: 0, Transferencia: 0 };
+
+      lista.forEach(ped => {
+        totalVendido += Number(ped.total) || 0;
+        totalCosto += estimarCostoPedido(ped);
+        const pgs = getPagosPedido(ped.id);
+        pgs.forEach(pg => {
+          const m = Number(pg.monto) || 0;
+          totalCobrado += m;
+          const met = pg.metodo || 'Efectivo';
+          porMetodo[met] = (porMetodo[met] || 0) + m;
+        });
+      });
+
+      const porCobrar = Math.max(0, totalVendido - totalCobrado);
+      const gananciaNeta = Math.max(0, totalVendido - totalCosto);
+      const margenPct = totalVendido > 0 ? Math.round((gananciaNeta / totalVendido) * 100) : 0;
+
+      document.getElementById('balTituloCiclo').textContent = titulo;
+      document.getElementById('balVendido').textContent = `S/ ${totalVendido.toFixed(2)}`;
+      document.getElementById('balCantPedidos').textContent = `${lista.length} pedido(s)`;
+      document.getElementById('balGanancia').textContent = `S/ ${gananciaNeta.toFixed(2)}`;
+      document.getElementById('balMargen').textContent = `Margen ~${margenPct}%`;
+      document.getElementById('balCobrado').textContent = `S/ ${totalCobrado.toFixed(2)}`;
+      document.getElementById('balPorCobrar').textContent = `S/ ${porCobrar.toFixed(2)}`;
+      document.getElementById('balCosto').textContent = `S/ ${totalCosto.toFixed(2)}`;
+
+      document.getElementById('balMetodos').innerHTML = Object.keys(porMetodo).map(k =>
+        `<div class="bg-white rounded-xl px-2.5 py-2 border border-[#EAE6DF] flex justify-between items-center">
+          <span class="font-semibold text-[#6E6960]">${k}:</span>
+          <strong class="text-[#1F1D1A]">S/ ${porMetodo[k].toFixed(2)}</strong>
+        </div>`
+      ).join('');
+
+      document.getElementById('modalBalance').classList.remove('hidden');
+      document.getElementById('modalBalance').classList.add('flex');
+    }
+
+    function exportarExcelCSV() {
+      const lista = getPedidosPorCiclo();
+      if (lista.length === 0) { toast('No hay pedidos para exportar'); return; }
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const filas = [
+        ['Fecha', 'Ciclo', 'Cliente', 'WhatsApp', 'Productos', 'Total Venta (S/)', 'Cobrado (S/)', 'Saldo Debe (S/)', 'Estado Entrega', 'Registrado Por'].join(',')
+      ];
+      lista.forEach(ped => {
+        const fecha = ped.fecha_pedido ? new Date(ped.fecha_pedido).toLocaleDateString('es-PE') : '';
+        const tot = Number(ped.total) || 0;
+        const pag = getPagosPedido(ped.id).reduce((s, x) => s + Number(x.monto), 0);
+        const saldo = Math.max(0, tot - pag);
+        filas.push([
+          esc(fecha),
+          esc(ped.ciclo || 'Sin ciclo'),
+          esc(ped.cliente_nombre),
+          esc(ped.cliente_telefono || ''),
+          esc(ped.detalle_productos),
+          tot.toFixed(2),
+          pag.toFixed(2),
+          saldo.toFixed(2),
+          esc(ped.estado_entrega),
+          esc(ped.registrado_por)
+        ].join(','));
+      });
+      const csv = '\uFEFF' + filas.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const nombreCiclo = (filtroCiclo === 'todos' ? 'Todos_Ciclos' : filtroCiclo).replace(/\s+/g, '_');
+      a.href = url;
+      a.download = `Natura_Control_${nombreCiclo}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Excel descargado');
     }
 
     function cambiarTab(tab) {
