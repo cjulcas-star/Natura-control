@@ -200,7 +200,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-extrabold text-[#1F1D1A]">Catálogo Visual y Stock</h2>
-          <p class="text-[11px] text-[#78736A]">Precios, costos y unidades en casa</p>
+          <p class="text-[11px] text-[#78736A]">Toca ✏️ en un producto para editar precio o eliminar</p>
         </div>
         <button onclick="abrirModalProducto()" class="bg-[#356345] text-white text-xs font-extrabold px-3.5 py-2 rounded-full shadow-xs">+ Producto</button>
       </div>
@@ -416,12 +416,15 @@
   <div id="modalProducto" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
     <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-extrabold text-[#1F1D1A]">Nuevo Producto en Catálogo</h3>
+        <div>
+          <span id="subtituloModalProd" class="text-[10px] font-extrabold uppercase tracking-wider text-[#356345]">Catálogo Natura</span>
+          <h3 id="tituloModalProd" class="text-base font-extrabold text-[#1F1D1A]">Nuevo Producto en Catálogo</h3>
+        </div>
         <button onclick="cerrarModal('modalProducto')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-[#4A463F] mb-1">Foto del Producto (Opcional)</label>
+          <label id="lblFotoProd" class="block text-xs font-bold text-[#4A463F] mb-1">Foto del Producto (Opcional)</label>
           <input type="file" accept="image/*" id="prodFoto" class="w-full text-xs text-[#78736A] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#FAF7F2] file:text-[#356345]" />
         </div>
         <div>
@@ -447,6 +450,9 @@
           <span id="txtPreviewGanancia" class="text-sm font-extrabold text-[#2E6F40]">S/ 0.00 (0%)</span>
         </div>
         <button id="btnGuardarProd" onclick="guardarProductoCatalogo()" class="w-full bg-[#356345] text-white font-extrabold py-3.5 rounded-2xl text-sm">Guardar en Catálogo</button>
+        <div id="wrapEliminarProd" class="hidden pt-2 border-t border-[#F2EFE9]">
+          <button id="btnEliminarProd" onclick="eliminarProductoActual()" class="w-full py-2.5 rounded-xl bg-[#FCE8E6] text-[#C5221F] text-xs font-extrabold">Eliminar artículo del catálogo</button>
+        </div>
       </div>
     </div>
   </div>
@@ -476,13 +482,13 @@
     let pedidos = [], pagos = [], productos = [];
     let abonoPedidoId = null, abonoSaldoMax = 0, metodoPago = 'Yape';
 
-    // Listas estructuradas de artículos completos: [{ id, nombre, precio, ganancia, cant }]
     let itemsNuevo = [];
     let itemsEditar = [];
     let itemsEditarOriginal = [];
     let modoSelector = 'nuevo';
 
     let pedidoEditandoId = null, confirmarBorradoPaso = false;
+    let productoEditandoId = null, confirmarBorradoProdPaso = false;
     let comprobanteDataUrl = '', comprobantePedidoActual = null;
 
     setUsuario(usuario);
@@ -794,7 +800,6 @@
       if (!error) { toast(`Entrega: ${siguiente}`); cargarTodo(); }
     }
 
-    // --- GESTIÓN ESTRUCTURADA DE ARTÍCULOS COMPLETOS ---
     function renderListaItems(modo) {
       const lista = modo === 'nuevo' ? itemsNuevo : itemsEditar;
       const cont = document.getElementById(modo === 'nuevo' ? 'listaItemsNuevo' : 'listaItemsEditar');
@@ -810,10 +815,7 @@
         return;
       }
 
-      let totalCalculado = 0;
-      let gananciaTotal = 0;
-      let stockDescontar = 0;
-
+      let totalCalculado = 0, gananciaTotal = 0, stockDescontar = 0;
       cont.innerHTML = lista.map((it, idx) => {
         const sub = Number(it.precio) * it.cant;
         totalCalculado += sub;
@@ -838,20 +840,11 @@
       }).join('');
 
       inputTotal.value = totalCalculado.toFixed(2);
-
       if (modo === 'nuevo') {
-        if (gananciaTotal > 0) {
-          document.getElementById('txtGananciaPedido').textContent = `S/ ${gananciaTotal.toFixed(2)}`;
-          document.getElementById('infoGananciaPedido').classList.remove('hidden');
-        } else {
-          document.getElementById('infoGananciaPedido').classList.add('hidden');
-        }
-        if (stockDescontar > 0) {
-          document.getElementById('txtStockAuto').textContent = `${stockDescontar} und. del inventario`;
-          document.getElementById('infoStockAuto').classList.remove('hidden');
-        } else {
-          document.getElementById('infoStockAuto').classList.add('hidden');
-        }
+        document.getElementById('infoGananciaPedido').classList.toggle('hidden', gananciaTotal <= 0);
+        if (gananciaTotal > 0) document.getElementById('txtGananciaPedido').textContent = `S/ ${gananciaTotal.toFixed(2)}`;
+        document.getElementById('infoStockAuto').classList.toggle('hidden', stockDescontar <= 0);
+        if (stockDescontar > 0) document.getElementById('txtStockAuto').textContent = `${stockDescontar} und. del inventario`;
       }
     }
 
@@ -869,9 +862,7 @@
       renderListaItems(modo);
     }
 
-    function serializarItems(lista) {
-      return lista.map(it => `${it.cant}x ${it.nombre}`).join(' + ');
-    }
+    function serializarItems(lista) { return lista.map(it => `${it.cant}x ${it.nombre}`).join(' + '); }
 
     function parsearDetalleAItems(detalle, totalFallback) {
       const partes = (detalle || '').split(/\s*\+\s*/).filter(Boolean);
@@ -917,11 +908,8 @@
     function agregarProdALista(id, nombre, precio, ganancia) {
       const lista = modoSelector === 'nuevo' ? itemsNuevo : itemsEditar;
       const existente = lista.find(x => String(x.id) === String(id));
-      if (existente) {
-        existente.cant += 1;
-      } else {
-        lista.push({ id, nombre, precio: Number(precio), ganancia: Number(ganancia) || 0, cant: 1 });
-      }
+      if (existente) existente.cant += 1;
+      else lista.push({ id, nombre, precio: Number(precio), ganancia: Number(ganancia) || 0, cant: 1 });
       renderListaItems(modoSelector);
       cerrarModal('modalElegirProd');
     }
@@ -1013,7 +1001,6 @@
 
       const { error } = await sb.from('pedidos').update({ cliente_nombre: cliente, ciclo, cliente_telefono: telefono, total, detalle_productos: prods }).eq('id', pedidoEditandoId);
       if (!error) {
-        // Reconciliar diferencia de stock con inventario en casa
         const idsAfectados = new Set([
           ...itemsEditarOriginal.filter(x => x.id).map(x => String(x.id)),
           ...itemsEditar.filter(x => x.id).map(x => String(x.id))
@@ -1043,13 +1030,10 @@
         document.getElementById('btnEliminarPedido').textContent = '⚠️ Toca de nuevo para confirmar borrado';
         return;
       }
-      // Devolver al stock en casa los artículos del catálogo que tenía este pedido
       for (const it of itemsEditarOriginal) {
         if (!it.id) continue;
         const pr = productos.find(x => String(x.id) === String(it.id));
-        if (pr) {
-          await sb.from('productos').update({ stock_casa: Number(pr.stock_casa) + it.cant }).eq('id', pr.id);
-        }
+        if (pr) await sb.from('productos').update({ stock_casa: Number(pr.stock_casa) + it.cant }).eq('id', pr.id);
       }
       await sb.from('pagos').delete().eq('pedido_id', pedidoEditandoId);
       const { error } = await sb.from('pedidos').delete().eq('id', pedidoEditandoId);
@@ -1139,6 +1123,7 @@
       toast('Imagen descargada para enviar por WhatsApp');
     }
 
+    // --- CATÁLOGO: CREAR, EDITAR Y ELIMINAR ARTÍCULOS ---
     function renderCatalogo(q) {
       const cont = document.getElementById('listaCatalogo');
       const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(q));
@@ -1154,8 +1139,8 @@
           ? `<img src="${pr.foto_url}" class="w-14 h-14 rounded-2xl object-cover border border-[#EFECE6] shrink-0 bg-[#FAF7F2]" />`
           : `<div class="w-14 h-14 rounded-2xl bg-[#FDF4EE] text-[#E8641C] flex items-center justify-center shrink-0 font-extrabold text-sm border border-[#F5DFD0]">${pr.nombre.substring(0,2).toUpperCase()}</div>`;
         return `
-        <div class="card-natura p-3.5 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
+        <div class="card-natura p-3.5 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
             ${imgHtml}
             <div class="min-w-0">
               <h3 class="text-sm font-extrabold text-[#1F1D1A] leading-snug line-clamp-2">${pr.nombre}</h3>
@@ -1166,24 +1151,48 @@
               ${ganancia > 0 ? `<span class="inline-block mt-1 text-[10px] font-extrabold bg-[#E6F4EA] text-[#2E6F40] px-2 py-0.5 rounded-full">Ganas S/ ${ganancia.toFixed(2)}</span>` : ''}
             </div>
           </div>
-          <div class="flex flex-col items-end shrink-0">
-            <span class="text-[9px] font-bold uppercase text-[#8C867C] mb-1">Stock</span>
-            <div class="flex items-center gap-1.5 bg-[#FAF7F2] px-2 py-1 rounded-full border border-[#EAE6DF]">
-              <button onclick="cambiarStock('${pr.id}', ${pr.stock_casa - 1})" class="w-6 h-6 rounded-full bg-white text-xs font-extrabold">-</button>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <button onclick="abrirModalProducto('${pr.id}')" title="Editar o eliminar artículo" class="w-7 h-7 rounded-full bg-[#FAF7F2] border border-[#E6E2DA] text-[#57534A] flex items-center justify-center text-xs">✏️</button>
+            <div class="flex items-center gap-1 bg-[#FAF7F2] px-1.5 py-0.5 rounded-full border border-[#EAE6DF]">
+              <button onclick="cambiarStock('${pr.id}', ${pr.stock_casa - 1})" class="w-5 h-5 rounded-full bg-white text-xs font-extrabold">-</button>
               <span class="text-xs font-extrabold px-1">${pr.stock_casa}</span>
-              <button onclick="cambiarStock('${pr.id}', ${pr.stock_casa + 1})" class="w-6 h-6 rounded-full bg-white text-xs font-extrabold">+</button>
+              <button onclick="cambiarStock('${pr.id}', ${pr.stock_casa + 1})" class="w-5 h-5 rounded-full bg-white text-xs font-extrabold">+</button>
             </div>
           </div>
         </div>`;
       }).join('');
     }
 
-    function abrirModalProducto() {
+    function abrirModalProducto(id = null) {
+      productoEditandoId = id;
+      confirmarBorradoProdPaso = false;
       document.getElementById('prodFoto').value = '';
-      document.getElementById('prodNombre').value = '';
-      document.getElementById('prodPrecio').value = '';
-      document.getElementById('prodCosto').value = '';
-      document.getElementById('prodStock').value = '1';
+
+      if (id) {
+        const pr = productos.find(x => String(x.id) === String(id));
+        if (!pr) return;
+        document.getElementById('subtituloModalProd').textContent = 'Modificar Artículo';
+        document.getElementById('tituloModalProd').textContent = 'Editar Producto o Precio';
+        document.getElementById('lblFotoProd').textContent = 'Cambiar Foto (Dejar vacío para mantener la actual)';
+        document.getElementById('prodNombre').value = pr.nombre || '';
+        document.getElementById('prodPrecio').value = Number(pr.precio_catalogo) || '';
+        document.getElementById('prodCosto').value = Number(pr.precio_costo) > 0 ? Number(pr.precio_costo) : '';
+        document.getElementById('prodStock').value = Number(pr.stock_casa) || 0;
+        document.getElementById('btnGuardarProd').textContent = 'Actualizar Producto';
+        document.getElementById('btnEliminarProd').textContent = 'Eliminar artículo del catálogo';
+        document.getElementById('wrapEliminarProd').classList.remove('hidden');
+      } else {
+        document.getElementById('subtituloModalProd').textContent = 'Catálogo Natura';
+        document.getElementById('tituloModalProd').textContent = 'Nuevo Producto en Catálogo';
+        document.getElementById('lblFotoProd').textContent = 'Foto del Producto (Opcional)';
+        document.getElementById('prodNombre').value = '';
+        document.getElementById('prodPrecio').value = '';
+        document.getElementById('prodCosto').value = '';
+        document.getElementById('prodStock').value = '1';
+        document.getElementById('btnGuardarProd').textContent = 'Guardar en Catálogo';
+        document.getElementById('wrapEliminarProd').classList.add('hidden');
+      }
+
       calcularPreviewGanancia();
       document.getElementById('modalProducto').classList.remove('hidden');
       document.getElementById('modalProducto').classList.add('flex');
@@ -1202,14 +1211,41 @@
       const precio = parseFloat(document.getElementById('prodPrecio').value);
       const costo = parseFloat(document.getElementById('prodCosto').value) || 0;
       const stock = parseInt(document.getElementById('prodStock').value) || 0;
-      if (!nombre || isNaN(precio)) { toast('Ingresa nombre y precio de venta'); return; }
+      if (!nombre || isNaN(precio) || precio <= 0) { toast('Ingresa nombre y precio de venta válido'); return; }
+
       const btn = document.getElementById('btnGuardarProd');
       btn.disabled = true; btn.textContent = 'Guardando...';
-      const foto = await comprimirFoto(document.getElementById('prodFoto').files[0]);
-      const { error } = await sb.from('productos').insert([{ nombre, precio_catalogo: precio, precio_costo: costo, stock_casa: stock, foto_url: foto }]);
-      btn.disabled = false; btn.textContent = 'Guardar en Catálogo';
-      if (error) { toast('Error al guardar producto'); return; }
-      cerrarModal('modalProducto'); toast('Producto agregado al catálogo'); cargarTodo();
+      const nuevaFoto = await comprimirFoto(document.getElementById('prodFoto').files[0]);
+
+      if (productoEditandoId) {
+        const datosUpdate = { nombre, precio_catalogo: precio, precio_costo: costo, stock_casa: stock };
+        if (nuevaFoto) datosUpdate.foto_url = nuevaFoto;
+        const { error } = await sb.from('productos').update(datosUpdate).eq('id', productoEditandoId);
+        btn.disabled = false; btn.textContent = 'Actualizar Producto';
+        if (error) { toast('Error al actualizar producto'); return; }
+        cerrarModal('modalProducto'); toast('Precio y datos actualizados'); cargarTodo();
+      } else {
+        const { error } = await sb.from('productos').insert([{ nombre, precio_catalogo: precio, precio_costo: costo, stock_casa: stock, foto_url: nuevaFoto }]);
+        btn.disabled = false; btn.textContent = 'Guardar en Catálogo';
+        if (error) { toast('Error al guardar producto'); return; }
+        cerrarModal('modalProducto'); toast('Producto agregado al catálogo'); cargarTodo();
+      }
+    }
+
+    async function eliminarProductoActual() {
+      if (!confirmarBorradoProdPaso) {
+        confirmarBorradoProdPaso = true;
+        document.getElementById('btnEliminarProd').textContent = '⚠️ Toca de nuevo para confirmar eliminación';
+        return;
+      }
+      const { error } = await sb.from('productos').delete().eq('id', productoEditandoId);
+      if (!error) {
+        cerrarModal('modalProducto');
+        toast('Artículo eliminado del catálogo');
+        cargarTodo();
+      } else {
+        toast('No se pudo eliminar el artículo');
+      }
     }
 
     async function cambiarStock(id, nuevo) { if (nuevo >= 0) { await sb.from('productos').update({ stock_casa: nuevo }).eq('id', id); cargarTodo(); } }
