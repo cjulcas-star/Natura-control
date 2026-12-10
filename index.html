@@ -279,6 +279,67 @@
     </div>
   </div>
 
+  <div id="modalComprobante" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#356345]">Nota de Pedido Digital</span>
+          <h3 class="text-base font-extrabold text-[#1F1D1A]">Lista para WhatsApp</h3>
+        </div>
+        <button onclick="cerrarModal('modalComprobante')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="bg-[#FAF7F2] p-2.5 rounded-2xl border border-[#EAE6DF] mb-3.5 flex justify-center">
+        <img id="imgComprobanteGenerado" class="w-full rounded-xl shadow-xs" alt="Comprobante Natura" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="descargarComprobante()" class="py-3 rounded-2xl bg-[#FAF7F2] border border-[#E6E2DA] text-[#1F1D1A] text-xs font-extrabold">↓ Guardar Imagen</button>
+        <button onclick="compartirComprobanteWsp()" class="py-3 rounded-2xl bg-[#356345] text-white text-xs font-extrabold shadow-xs">Compartir WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalEditarPedido" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#E8641C]">Gestionar Registro</span>
+          <h3 class="text-base font-extrabold text-[#1F1D1A]">Editar o Eliminar Pedido</h3>
+        </div>
+        <button onclick="cerrarModal('modalEditarPedido')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Cliente *</label>
+            <input type="text" id="edCliente" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-medium" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Ciclo</label>
+            <input type="text" id="edCiclo" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-bold text-[#E8641C]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">WhatsApp</label>
+            <input type="tel" id="edTelefono" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4A463F] mb-1">Total Venta (S/) *</label>
+            <input type="number" step="0.10" id="edTotal" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm font-extrabold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Productos *</label>
+          <textarea id="edProductos" rows="2" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+        <button onclick="guardarEdicionPedido()" class="w-full bg-[#E8641C] text-white font-extrabold py-3 rounded-2xl text-sm">Guardar Cambios</button>
+        <div class="pt-2 border-t border-[#F2EFE9]">
+          <button id="btnEliminarPedido" onclick="eliminarPedidoActual()" class="w-full py-2.5 rounded-xl bg-[#FCE8E6] text-[#C5221F] text-xs font-extrabold">Eliminar este pedido permanentemente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modalProducto" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
     <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
@@ -343,10 +404,11 @@
     let abonoPedidoId = null, abonoSaldoMax = 0, metodoPago = 'Yape';
     let gananciaAcumuladaForm = 0;
     let itemsSeleccionadosPedido = {};
+    let pedidoEditandoId = null, confirmarBorradoPaso = false;
+    let comprobanteDataUrl = '', comprobantePedidoActual = null;
 
     setUsuario(usuario);
-    const ultimoCiclo = localStorage.getItem('natura_ultimo_ciclo') || 'Ciclo 19';
-    document.getElementById('inCiclo').value = ultimoCiclo;
+    document.getElementById('inCiclo').value = localStorage.getItem('natura_ultimo_ciclo') || 'Ciclo 19';
 
     function setUsuario(u) {
       usuario = u;
@@ -515,10 +577,13 @@
                 <div class="flex items-center gap-1.5 flex-wrap"><h3 class="text-[15px] font-extrabold text-[#1F1D1A]">${ped.cliente_nombre}</h3>${pillHtml}${cicloBadge}</div>
                 <p class="text-xs text-[#6E6960] mt-1">${ped.detalle_productos}</p>
               </div>
-              <button onclick="verHistorial('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}')" class="w-8 h-8 rounded-xl bg-[#F3E8FD] text-[#7E22CE] flex items-center justify-center shrink-0 relative">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                ${listPagos.length > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#7E22CE] text-white text-[9px] font-extrabold flex items-center justify-center">${listPagos.length}</span>` : ''}
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="verHistorial('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}')" title="Historial de pagos" class="w-8 h-8 rounded-xl bg-[#F3E8FD] text-[#7E22CE] flex items-center justify-center relative">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  ${listPagos.length > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#7E22CE] text-white text-[9px] font-extrabold flex items-center justify-center">${listPagos.length}</span>` : ''}
+                </button>
+                <button onclick="abrirEditarPedido('${ped.id}')" title="Editar o eliminar" class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE6DF] text-[#57534A] flex items-center justify-center font-extrabold text-sm">⋮</button>
+              </div>
             </div>
             <div class="bg-[#FAF8F4] rounded-2xl p-3 mt-3 grid grid-cols-3 text-center divide-x divide-[#ECE8E0]">
               <div class="px-1"><span class="block text-[10px] font-bold uppercase text-[#8C867C]">TOTAL</span><span class="block text-sm font-extrabold text-[#1F1D1A] mt-1">S/ ${total.toFixed(2)}</span></div>
@@ -526,10 +591,10 @@
               <div class="px-1"><span class="block text-[10px] font-bold uppercase text-[#8C867C]">SALDO DEBE</span><span class="block text-sm font-extrabold ${saldo > 0.01 ? 'text-[#D96B27]' : 'text-[#356345]'} mt-1">S/ ${saldo.toFixed(2)}</span></div>
             </div>
             <div class="flex items-center justify-between gap-2 mt-3 pt-1">
-              <span class="text-[11px] font-medium text-[#8C867C]">Reg: ${ped.registrado_por}</span>
-              <div class="flex items-center gap-2">
+              <button onclick="generarComprobante('${ped.id}')" class="text-[11px] font-extrabold text-[#78736A] bg-[#FAF7F2] border border-[#E6E2DA] px-2.5 py-1.5 rounded-full flex items-center gap-1">🧾 Nota</button>
+              <div class="flex items-center gap-1.5">
                 ${saldo > 0.01 ? `
-                  <a href="${linkWsp}" target="_blank" class="px-3 py-1.5 rounded-full bg-[#EBF3EE] text-[#356345] text-xs font-extrabold flex items-center gap-1.5"><span>Cobrar</span></a>
+                  <a href="${linkWsp}" target="_blank" class="px-3 py-1.5 rounded-full bg-[#EBF3EE] text-[#356345] text-xs font-extrabold">Cobrar</a>
                   <button onclick="abrirAbono('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}', ${saldo})" class="px-3.5 py-1.5 rounded-full bg-[#E8641C] text-white text-xs font-extrabold shadow-xs">+ Abono</button>
                 ` : `<span class="text-xs font-extrabold text-[#356345] bg-[#EBF3EE] px-3 py-1 rounded-full">✓ Cancelado</span>`}
               </div>
@@ -588,12 +653,11 @@
       const btn = document.getElementById('btnGuardarPedido');
       btn.disabled = true; btn.textContent = 'Guardando...';
       const { data: creado, error } = await sb.from('pedidos').insert([{ cliente_nombre: cliente, cliente_telefono: telefono, detalle_productos: prods, total, estado_entrega: estado, ciclo, registrado_por: usuario }]).select().single();
-      if (error) { toast('Error: verifica columna ciclo en Supabase'); btn.disabled = false; btn.textContent = 'Guardar Pedido'; return; }
+      if (error) { toast('Error al guardar en Supabase'); btn.disabled = false; btn.textContent = 'Guardar Pedido'; return; }
       if (adelanto > 0 && creado) await sb.from('pagos').insert([{ pedido_id: creado.id, monto: adelanto, metodo, registrado_por: usuario }]);
 
       let descontados = 0;
-      const idsSeleccionados = Object.keys(itemsSeleccionadosPedido);
-      for (const prodId of idsSeleccionados) {
+      for (const prodId of Object.keys(itemsSeleccionadosPedido)) {
         const cantPedida = itemsSeleccionadosPedido[prodId];
         const prodActual = productos.find(x => String(x.id) === String(prodId));
         if (prodActual && Number(prodActual.stock_casa) > 0) {
@@ -610,6 +674,126 @@
       btn.disabled = false; btn.textContent = 'Guardar Pedido';
       toast(descontados > 0 ? `¡Pedido guardado! (-${descontados} und. de stock)` : '¡Pedido registrado!');
       cambiarTab('cobranzas'); cargarTodo();
+    }
+
+    function abrirEditarPedido(id) {
+      const ped = pedidos.find(x => String(x.id) === String(id));
+      if (!ped) return;
+      pedidoEditandoId = id;
+      confirmarBorradoPaso = false;
+      document.getElementById('btnEliminarPedido').textContent = 'Eliminar este pedido permanentemente';
+      document.getElementById('edCliente').value = ped.cliente_nombre || '';
+      document.getElementById('edCiclo').value = ped.ciclo || '';
+      document.getElementById('edTelefono').value = ped.cliente_telefono || '';
+      document.getElementById('edTotal').value = Number(ped.total) || 0;
+      document.getElementById('edProductos').value = ped.detalle_productos || '';
+      document.getElementById('modalEditarPedido').classList.remove('hidden');
+      document.getElementById('modalEditarPedido').classList.add('flex');
+    }
+
+    async function guardarEdicionPedido() {
+      const cliente = document.getElementById('edCliente').value.trim();
+      const ciclo = document.getElementById('edCiclo').value.trim() || 'Sin ciclo';
+      const telefono = document.getElementById('edTelefono').value.trim();
+      const total = parseFloat(document.getElementById('edTotal').value);
+      const prods = document.getElementById('edProductos').value.trim();
+      if (!cliente || !prods || isNaN(total) || total <= 0) { toast('Completa los campos obligatorios'); return; }
+      const { error } = await sb.from('pedidos').update({ cliente_nombre: cliente, ciclo, cliente_telefono: telefono, total, detalle_productos: prods }).eq('id', pedidoEditandoId);
+      if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido actualizado'); cargarTodo(); }
+    }
+
+    async function eliminarPedidoActual() {
+      if (!confirmarBorradoPaso) {
+        confirmarBorradoPaso = true;
+        document.getElementById('btnEliminarPedido').textContent = '⚠️ Toca de nuevo para confirmar borrado';
+        return;
+      }
+      await sb.from('pagos').delete().eq('pedido_id', pedidoEditandoId);
+      const { error } = await sb.from('pedidos').delete().eq('id', pedidoEditandoId);
+      if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido eliminado'); cargarTodo(); }
+    }
+
+    function generarComprobante(id) {
+      const ped = pedidos.find(x => String(x.id) === String(id));
+      if (!ped) return;
+      comprobantePedidoActual = ped;
+      const listPagos = getPagosPedido(id);
+      const total = Number(ped.total);
+      const pagado = listPagos.reduce((s, x) => s + Number(x.monto), 0);
+      const saldo = Math.max(0, total - pagado);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 720; canvas.height = 880;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 720, 880);
+      ctx.fillStyle = '#E8641C'; ctx.fillRect(0, 0, 720, 150);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 34px sans-serif'; ctx.fillText('NATURA • NOTA DE PEDIDO', 44, 72);
+      ctx.font = '500 20px sans-serif'; ctx.fillText(`Consultoría: ${usuario}  •  ${ped.ciclo || 'Pedido'}`, 44, 114);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.roundRect(36, 178, 648, 660, 28); ctx.fill();
+      ctx.strokeStyle = '#EFECE6'; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.fillStyle = '#8C867C'; ctx.font = '700 18px sans-serif'; ctx.fillText('CLIENTE', 68, 232);
+      ctx.fillStyle = '#1F1D1A'; ctx.font = '800 30px sans-serif'; ctx.fillText(ped.cliente_nombre, 68, 272);
+
+      ctx.fillStyle = '#8C867C'; ctx.font = '700 18px sans-serif'; ctx.fillText('DETALLE DEL PEDIDO', 68, 336);
+      ctx.fillStyle = '#4A463F'; ctx.font = '600 23px sans-serif';
+      const palabras = ped.detalle_productos.split(' ');
+      let linea = '', yProd = 376;
+      palabras.forEach(w => {
+        const prueba = linea + w + ' ';
+        if (ctx.measureText(prueba).width > 580) { ctx.fillText(linea, 68, yProd); linea = w + ' '; yProd += 34; }
+        else { linea = prueba; }
+      });
+      ctx.fillText(linea, 68, yProd);
+
+      ctx.strokeStyle = '#EFECE6'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(68, 540); ctx.lineTo(652, 540); ctx.stroke();
+
+      ctx.fillStyle = '#1F1D1A'; ctx.font = '700 24px sans-serif';
+      ctx.fillText('Total del Pedido:', 68, 598); ctx.fillText(`S/ ${total.toFixed(2)}`, 510, 598);
+      ctx.fillStyle = '#356345';
+      ctx.fillText('Total Abonado:', 68, 648); ctx.fillText(`S/ ${pagado.toFixed(2)}`, 510, 648);
+
+      ctx.fillStyle = saldo > 0.01 ? '#FDF4EE' : '#E6F4EA';
+      ctx.beginPath(); ctx.roundRect(68, 686, 584, 78, 18); ctx.fill();
+      ctx.fillStyle = saldo > 0.01 ? '#D96B27' : '#2E6F40';
+      ctx.font = '800 28px sans-serif';
+      ctx.fillText(saldo > 0.01 ? 'SALDO PENDIENTE:' : 'ESTADO:', 92, 735);
+      ctx.fillText(saldo > 0.01 ? `S/ ${saldo.toFixed(2)}` : 'CANCELADO ✓', 450, 735);
+
+      ctx.fillStyle = '#8C867C'; ctx.font = '500 18px sans-serif';
+      ctx.fillText('¡Gracias por tu preferencia en productos Natura!', 155, 810);
+
+      comprobanteDataUrl = canvas.toDataURL('image/png');
+      document.getElementById('imgComprobanteGenerado').src = comprobanteDataUrl;
+      document.getElementById('modalComprobante').classList.remove('hidden');
+      document.getElementById('modalComprobante').classList.add('flex');
+    }
+
+    function descargarComprobante() {
+      const a = document.createElement('a');
+      a.href = comprobanteDataUrl;
+      a.download = `Nota_${(comprobantePedidoActual?.cliente_nombre || 'Natura').replace(/\s+/g, '_')}.png`;
+      a.click();
+    }
+
+    async function compartirComprobanteWsp() {
+      try {
+        const res = await fetch(comprobanteDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], 'Nota_Natura.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Nota de Pedido Natura' });
+          return;
+        }
+      } catch (e) {}
+      descargarComprobante();
+      toast('Imagen descargada para enviar por WhatsApp');
     }
 
     function renderCatalogo(q) {
@@ -681,7 +865,7 @@
       const foto = await comprimirFoto(document.getElementById('prodFoto').files[0]);
       const { error } = await sb.from('productos').insert([{ nombre, precio_catalogo: precio, precio_costo: costo, stock_casa: stock, foto_url: foto }]);
       btn.disabled = false; btn.textContent = 'Guardar en Catálogo';
-      if (error) { toast('Error: verifica columnas en Supabase'); return; }
+      if (error) { toast('Error al guardar producto'); return; }
       cerrarModal('modalProducto'); toast('Producto agregado al catálogo'); cargarTodo();
     }
 
