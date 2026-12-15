@@ -84,7 +84,7 @@
           <option value="todos">Todos los ciclos</option>
         </select>
       </div>
-      <button onclick="abrirBalanceCiclo()" class="px-3 py-1 rounded-xl bg-[#EBF3EE] text-[#356345] text-xs font-extrabold flex items-center gap-1 shrink-0">📊 Balance</button>
+      <button onclick="abrirBalanceCiclo()" class="px-3 py-1 rounded-xl bg-[#EBF3EE] text-[#356345] text-xs font-extrabold flex items-center gap-1 shrink-0">📊 Balance y Caja</button>
     </div>
 
     <div id="wrapBuscador" class="mb-3">
@@ -231,10 +231,10 @@
     </div>
   </nav>
   <div id="modalBalance" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
-    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[88vh] overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#356345]">Cierre y Rentabilidad</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#356345]">Cierre, Pagos a Natura y Retiros</span>
           <h3 id="balTituloCiclo" class="text-lg font-extrabold text-[#1F1D1A]">Todos los ciclos</h3>
         </div>
         <button onclick="cerrarModal('modalBalance')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
@@ -252,12 +252,33 @@
             <span id="balMargen" class="text-[10px] text-[#356345]">Margen según catálogo</span>
           </div>
         </div>
+
         <div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF] space-y-2">
-          <p class="text-xs font-extrabold text-[#4A463F]">Estado de Caja y Cobranza</p>
-          <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Ya cobrado:</span><strong id="balCobrado" class="text-[#356345]">S/ 0.00</strong></div>
+          <p class="text-xs font-extrabold text-[#4A463F]">Resumen de Caja y Egresos</p>
+          <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Cobrado a clientes:</span><strong id="balCobrado" class="text-[#356345]">S/ 0.00</strong></div>
           <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Pendiente por cobrar:</span><strong id="balPorCobrar" class="text-[#D96B27]">S/ 0.00</strong></div>
-          <div class="flex justify-between text-xs pt-1 border-t border-[#EAE6DF]"><span class="text-[#6E6960]">Costo mercadería est.:</span><strong id="balCosto" class="text-[#1F1D1A]">S/ 0.00</strong></div>
+          <div class="flex justify-between text-xs"><span class="text-[#6E6960]">Costo mercadería est.:</span><strong id="balCosto" class="text-[#1F1D1A]">S/ 0.00</strong></div>
+          <div class="flex justify-between text-xs pt-1.5 border-t border-[#EAE6DF]"><span class="text-[#9A4212] font-semibold">Pagado a Natura (facturas):</span><strong id="balPagadoNatura" class="text-[#C5221F]">- S/ 0.00</strong></div>
+          <div class="flex justify-between text-xs"><span class="text-[#2E6F40] font-semibold">Ganancias retiradas:</span><strong id="balRetirado" class="text-[#2E6F40]">- S/ 0.00</strong></div>
+          <div class="flex justify-between text-sm pt-1.5 border-t border-[#EAE6DF]"><span class="font-extrabold text-[#1F1D1A]">Saldo Neto en Caja:</span><strong id="balCajaLibre" class="font-extrabold text-[#356345]">S/ 0.00</strong></div>
         </div>
+
+        <div class="bg-[#FDF4EE] rounded-2xl p-3.5 border border-[#F5DFD0] space-y-2.5">
+          <p class="text-xs font-extrabold text-[#9A4212]">Registrar Pago a Natura o Retiro</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="movTipo" class="bg-white border border-[#E6E2DA] rounded-xl px-2.5 py-2 text-xs font-extrabold text-[#1F1D1A]">
+              <option value="PAGO_NATURA">Pago a Natura (Costo)</option>
+              <option value="RETIRO_GANANCIA">Retiro de Ganancia</option>
+            </select>
+            <input type="number" step="0.10" id="movMonto" placeholder="Monto S/ 0.00" class="bg-white border border-[#E6E2DA] rounded-xl px-3 py-2 text-xs font-extrabold" />
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="movNota" placeholder="Ej. Boleta Ciclo 19 / Retiro César" class="flex-1 bg-white border border-[#E6E2DA] rounded-xl px-3 py-2 text-xs" />
+            <button id="btnGuardarMov" onclick="registrarMovimientoCaja()" class="bg-[#E8641C] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0">Guardar</button>
+          </div>
+          <div id="listaMovimientosCaja" class="space-y-1.5 pt-1"></div>
+        </div>
+
         <div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF]">
           <p class="text-xs font-extrabold text-[#4A463F] mb-2">Ingresos por Medio de Pago</p>
           <div id="balMetodos" class="grid grid-cols-2 gap-2 text-xs"></div>
@@ -308,15 +329,43 @@
   </div>
 
   <div id="modalHistorial" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
-    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[82vh] overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#78736A]">Detalle de Pagos</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#78736A]">Detalle y Edición de Pagos</span>
           <h3 id="histClienteTitulo" class="text-base font-extrabold text-[#1F1D1A]">Cliente</h3>
         </div>
         <button onclick="cerrarModal('modalHistorial')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
       </div>
       <div id="histContenedor" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <div id="modalEditarPago" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 anim-popup">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#F2EFE9]">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#E8641C]">Corregir Pago</span>
+          <h3 class="text-base font-extrabold text-[#1F1D1A]">Modificar Abono</h3>
+        </div>
+        <button onclick="cerrarModal('modalEditarPago')" class="w-8 h-8 rounded-full bg-[#F5F2EC] text-[#57534A] font-bold">✕</button>
+      </div>
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Monto Real Abonado (S/) *</label>
+          <input type="number" step="0.10" id="edPagoMonto" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-lg font-extrabold focus:outline-none focus:border-[#E8641C]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#4A463F] mb-1">Medio de Pago</label>
+          <select id="edPagoMetodo" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-bold">
+            <option value="Yape">Yape</option>
+            <option value="Plin">Plin</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Transferencia">Transferencia</option>
+          </select>
+        </div>
+        <button id="btnGuardarEdPago" onclick="guardarEdicionPago()" class="w-full bg-[#E8641C] text-white font-extrabold py-3.5 rounded-2xl text-sm">Guardar Corrección</button>
+      </div>
     </div>
   </div>
 
@@ -479,8 +528,9 @@
     let filtroCobro = 'todos';
     let filtroEntrega = 'todos';
     let filtroCiclo = 'todos';
-    let pedidos = [], pagos = [], productos = [];
+    let pedidos = [], pagos = [], productos = [], movimientosCaja = [];
     let abonoPedidoId = null, abonoSaldoMax = 0, metodoPago = 'Yape';
+    let pagoEditandoId = null, histPedidoActualId = null, histClienteActual = '';
 
     let itemsNuevo = [];
     let itemsEditar = [];
@@ -530,12 +580,21 @@
       }
       pedidos = rPed.data || [];
       pagos = rPag.data || [];
-      productos = rProd.data || [];
+      const todosProd = rProd.data || [];
+      movimientosCaja = todosProd.filter(x => (x.nombre || '').startsWith('__MOV__|'));
+      productos = todosProd.filter(x => !(x.nombre || '').startsWith('__MOV__|'));
+
       document.getElementById('dotSync').className = 'w-2 h-2 rounded-full bg-[#3A6B4C] shrink-0';
       document.getElementById('txtSync').textContent = 'Sincronizado • Supabase';
       poblarSelectorCiclos();
       actualizarKPIs();
       renderizarActual();
+      if (!document.getElementById('modalHistorial').classList.contains('hidden') && histPedidoActualId) {
+        verHistorial(histPedidoActualId, histClienteActual);
+      }
+      if (!document.getElementById('modalBalance').classList.contains('hidden')) {
+        abrirBalanceCiclo();
+      }
     }
 
     function poblarSelectorCiclos() {
@@ -595,6 +654,41 @@
       return coincidencias > 0 ? costoTotal : Number(ped.total) * 0.70;
     }
 
+    function parsearMovimiento(m) {
+      const partes = (m.nombre || '').split('|');
+      return {
+        id: m.id,
+        tipo: partes[1] || 'PAGO_NATURA',
+        ciclo: partes[2] || 'todos',
+        nota: partes[3] || 'Movimiento',
+        autor: partes[4] || '',
+        monto: Number(m.precio_catalogo) || 0
+      };
+    }
+
+    async function registrarMovimientoCaja() {
+      const tipo = document.getElementById('movTipo').value;
+      const monto = parseFloat(document.getElementById('movMonto').value);
+      const nota = document.getElementById('movNota').value.trim() || (tipo === 'PAGO_NATURA' ? 'Pago factura Natura' : `Retiro ${usuario}`);
+      if (isNaN(monto) || monto <= 0) { toast('Ingresa un monto válido'); return; }
+      const btn = document.getElementById('btnGuardarMov');
+      btn.disabled = true; btn.textContent = '...';
+      const etiqueta = `__MOV__|${tipo}|${filtroCiclo}|${nota.replace(/\|/g, '-')}|${usuario}`;
+      const { error } = await sb.from('productos').insert([{ nombre: etiqueta, precio_catalogo: monto, precio_costo: 0, stock_casa: 0 }]);
+      btn.disabled = false; btn.textContent = 'Guardar';
+      if (!error) {
+        document.getElementById('movMonto').value = '';
+        document.getElementById('movNota').value = '';
+        toast(tipo === 'PAGO_NATURA' ? 'Pago a Natura registrado' : 'Retiro de ganancia registrado');
+        cargarTodo();
+      }
+    }
+
+    async function eliminarMovimientoCaja(id) {
+      const { error } = await sb.from('productos').delete().eq('id', id);
+      if (!error) { toast('Movimiento eliminado'); cargarTodo(); }
+    }
+
     function abrirBalanceCiclo() {
       const lista = getPedidosPorCiclo();
       const titulo = filtroCiclo === 'todos' ? 'Todos los ciclos' : filtroCiclo;
@@ -612,6 +706,11 @@
         });
       });
 
+      const movsFiltrados = movimientosCaja.map(parsearMovimiento).filter(m => filtroCiclo === 'todos' || m.ciclo === filtroCiclo);
+      const totalPagadoNatura = movsFiltrados.filter(m => m.tipo === 'PAGO_NATURA').reduce((s, x) => s + x.monto, 0);
+      const totalRetirado = movsFiltrados.filter(m => m.tipo === 'RETIRO_GANANCIA').reduce((s, x) => s + x.monto, 0);
+      const cajaLibre = totalCobrado - totalPagadoNatura - totalRetirado;
+
       const porCobrar = Math.max(0, totalVendido - totalCobrado);
       const gananciaNeta = Math.max(0, totalVendido - totalCosto);
       const margenPct = totalVendido > 0 ? Math.round((gananciaNeta / totalVendido) * 100) : 0;
@@ -624,6 +723,23 @@
       document.getElementById('balCobrado').textContent = `S/ ${totalCobrado.toFixed(2)}`;
       document.getElementById('balPorCobrar').textContent = `S/ ${porCobrar.toFixed(2)}`;
       document.getElementById('balCosto').textContent = `S/ ${totalCosto.toFixed(2)}`;
+      document.getElementById('balPagadoNatura').textContent = `- S/ ${totalPagadoNatura.toFixed(2)}`;
+      document.getElementById('balRetirado').textContent = `- S/ ${totalRetirado.toFixed(2)}`;
+      document.getElementById('balCajaLibre').textContent = `S/ ${cajaLibre.toFixed(2)}`;
+
+      document.getElementById('listaMovimientosCaja').innerHTML = movsFiltrados.length === 0
+        ? `<p class="text-[11px] text-[#9A4212]/70 text-center py-1">Aún no registras pagos a Natura ni retiros en este filtro.</p>`
+        : movsFiltrados.map(m => `
+          <div class="bg-white rounded-xl px-2.5 py-2 border border-[#F5DFD0] flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <span class="font-extrabold ${m.tipo === 'PAGO_NATURA' ? 'text-[#C5221F]' : 'text-[#2E6F40]'}">${m.tipo === 'PAGO_NATURA' ? 'Pago Natura' : 'Retiro'}</span>
+              <span class="text-[#6E6960]"> • ${m.nota}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <strong class="text-[#1F1D1A]">S/ ${m.monto.toFixed(2)}</strong>
+              <button onclick="eliminarMovimientoCaja('${m.id}')" class="w-5 h-5 rounded-md bg-[#FCE8E6] text-[#C5221F] font-extrabold text-[10px]">✕</button>
+            </div>
+          </div>`).join('');
 
       document.getElementById('balMetodos').innerHTML = Object.keys(porMetodo).map(k =>
         `<div class="bg-white rounded-xl px-2.5 py-2 border border-[#EAE6DF] flex justify-between items-center">
@@ -749,11 +865,11 @@
                 <p class="text-xs text-[#6E6960] mt-1">${ped.detalle_productos}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="verHistorial('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}')" title="Historial de pagos" class="w-8 h-8 rounded-xl bg-[#F3E8FD] text-[#7E22CE] flex items-center justify-center relative">
+                <button onclick="verHistorial('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}')" title="Ver o editar pagos" class="w-8 h-8 rounded-xl bg-[#F3E8FD] text-[#7E22CE] flex items-center justify-center relative">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                   ${listPagos.length > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#7E22CE] text-white text-[9px] font-extrabold flex items-center justify-center">${listPagos.length}</span>` : ''}
                 </button>
-                <button onclick="abrirEditarPedido('${ped.id}')" title="Editar o eliminar" class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE6DF] text-[#57534A] flex items-center justify-center font-extrabold text-sm">⋮</button>
+                <button onclick="abrirEditarPedido('${ped.id}')" title="Editar o eliminar pedido" class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE6DF] text-[#57534A] flex items-center justify-center font-extrabold text-sm">⋮</button>
               </div>
             </div>
             <div class="bg-[#FAF8F4] rounded-2xl p-3 mt-3 grid grid-cols-3 text-center divide-x divide-[#ECE8E0]">
@@ -767,7 +883,7 @@
                 ${saldo > 0.01 ? `
                   <a href="${linkWsp}" target="_blank" class="px-3 py-1.5 rounded-full bg-[#EBF3EE] text-[#356345] text-xs font-extrabold">Cobrar</a>
                   <button onclick="abrirAbono('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}', ${saldo})" class="px-3.5 py-1.5 rounded-full bg-[#E8641C] text-white text-xs font-extrabold shadow-xs">+ Abono</button>
-                ` : `<span class="text-xs font-extrabold text-[#356345] bg-[#EBF3EE] px-3 py-1 rounded-full">✓ Cancelado</span>`}
+                ` : `<button onclick="verHistorial('${ped.id}', '${ped.cliente_nombre.replace(/'/g, "\\'")}')" class="text-xs font-extrabold text-[#356345] bg-[#EBF3EE] px-3 py-1 rounded-full">✓ Cancelado ✎</button>`}
               </div>
             </div>
           </article>`;
@@ -1123,7 +1239,6 @@
       toast('Imagen descargada para enviar por WhatsApp');
     }
 
-    // --- CATÁLOGO: CREAR, EDITAR Y ELIMINAR ARTÍCULOS ---
     function renderCatalogo(q) {
       const cont = document.getElementById('listaCatalogo');
       const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(q));
@@ -1302,16 +1417,66 @@
       if (!error) { cerrarModal('modalAbono'); toast(`Abono de S/ ${monto.toFixed(2)} guardado`); cargarTodo(); }
     }
 
+    // --- HISTORIAL, EDICIÓN Y ELIMINACIÓN DE PAGOS INDIVIDUALES ---
     function verHistorial(id, nombre) {
+      histPedidoActualId = id;
+      histClienteActual = nombre;
       const lista = getPagosPedido(id);
       document.getElementById('histClienteTitulo').textContent = nombre;
       document.getElementById('histContenedor').innerHTML = lista.length === 0
         ? `<p class="text-xs text-[#8C867C] text-center py-6">Aún no hay abonos registrados.</p>`
         : lista.map(p => {
             const f = new Date(p.fecha_pago).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-            return `<div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF]"><div class="flex justify-between items-center"><div><span class="text-sm font-extrabold text-[#356345]">S/ ${Number(p.monto).toFixed(2)}</span><span class="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-[#E6E2DA]">${p.metodo}</span></div><span class="text-[11px] text-[#8C867C]">${f}</span></div><p class="text-[11px] text-[#6E6960] mt-1">Registrado por: <strong>${p.registrado_por}</strong></p>${p.comprobante_url ? `<img src="${p.comprobante_url}" class="mt-2 rounded-xl max-h-52 w-full object-contain bg-white border border-[#E6E2DA]" />` : ''}</div>`;
+            return `<div class="bg-[#FAF7F2] rounded-2xl p-3.5 border border-[#EAE6DF]">
+              <div class="flex justify-between items-center gap-2">
+                <div>
+                  <span class="text-sm font-extrabold text-[#356345]">S/ ${Number(p.monto).toFixed(2)}</span>
+                  <span class="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-[#E6E2DA]">${p.metodo}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-[#8C867C] mr-1">${f}</span>
+                  <button onclick="abrirEditarPago('${p.id}')" title="Editar monto o medio" class="w-7 h-7 rounded-lg bg-white border border-[#E6E2DA] text-xs flex items-center justify-center">✏️</button>
+                  <button onclick="eliminarPagoIndividual('${p.id}')" title="Eliminar pago" class="w-7 h-7 rounded-lg bg-[#FCE8E6] text-[#C5221F] text-xs font-extrabold flex items-center justify-center">🗑️</button>
+                </div>
+              </div>
+              <p class="text-[11px] text-[#6E6960] mt-1">Registrado por: <strong>${p.registrado_por}</strong></p>
+              ${p.comprobante_url ? `<img src="${p.comprobante_url}" class="mt-2 rounded-xl max-h-52 w-full object-contain bg-white border border-[#E6E2DA]" />` : ''}
+            </div>`;
           }).join('');
       document.getElementById('modalHistorial').classList.remove('hidden'); document.getElementById('modalHistorial').classList.add('flex');
+    }
+
+    function abrirEditarPago(pagoId) {
+      const pg = pagos.find(x => String(x.id) === String(pagoId));
+      if (!pg) return;
+      pagoEditandoId = pagoId;
+      document.getElementById('edPagoMonto').value = Number(pg.monto).toFixed(2);
+      document.getElementById('edPagoMetodo').value = pg.metodo || 'Yape';
+      document.getElementById('modalEditarPago').classList.remove('hidden');
+      document.getElementById('modalEditarPago').classList.add('flex');
+    }
+
+    async function guardarEdicionPago() {
+      const monto = parseFloat(document.getElementById('edPagoMonto').value);
+      const metodo = document.getElementById('edPagoMetodo').value;
+      if (isNaN(monto) || monto <= 0) { toast('Ingresa un monto mayor a 0'); return; }
+      const btn = document.getElementById('btnGuardarEdPago');
+      btn.disabled = true; btn.textContent = 'Guardando...';
+      const { error } = await sb.from('pagos').update({ monto, metodo }).eq('id', pagoEditandoId);
+      btn.disabled = false; btn.textContent = 'Guardar Corrección';
+      if (!error) {
+        cerrarModal('modalEditarPago');
+        toast('Pago actualizado correctamente');
+        cargarTodo();
+      }
+    }
+
+    async function eliminarPagoIndividual(pagoId) {
+      const { error } = await sb.from('pagos').delete().eq('id', pagoId);
+      if (!error) {
+        toast('Abono eliminado • Saldo recalculado');
+        cargarTodo();
+      }
     }
 
     cargarTodo();
