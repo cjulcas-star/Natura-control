@@ -131,7 +131,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-[#4A463F] mb-1">Ciclo Natura</label>
-            <input type="text" id="inCiclo" list="listaCiclosSug" placeholder="Ciclo 19" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3 py-2.5 text-sm font-extrabold text-[#E8641C] focus:outline-none focus:border-[#E8641C]" />
+            <input type="text" id="inCiclo" list="listaCiclosSug" placeholder="Ciclo 19" class="w-full bg-[#FAF7F2] border border-[#E6E2DA] rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-[#E8641C] focus:outline-none focus:border-[#E8641C]" />
             <datalist id="listaCiclosSug">
               <option value="Ciclo 18"></option>
               <option value="Ciclo 19"></option>
@@ -200,7 +200,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-extrabold text-[#1F1D1A]">Catálogo Visual y Stock</h2>
-          <p class="text-[11px] text-[#78736A]">Toca ✏️ en un producto para editar precio o eliminar</p>
+          <p class="text-[11px] text-[#78736A]">Toca la foto para ampliar • ✏️ para editar</p>
         </div>
         <button onclick="abrirModalProducto()" class="bg-[#356345] text-white text-xs font-extrabold px-3.5 py-2 rounded-full shadow-xs">+ Producto</button>
       </div>
@@ -516,6 +516,15 @@
     </div>
   </div>
 
+  <div id="modalZoomImagen" onclick="cerrarModal('modalZoomImagen')" class="fixed inset-0 bg-black/90 z-[60] hidden flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md flex items-center justify-between text-white mb-3 px-1">
+      <span id="zoomTitulo" class="text-xs font-extrabold truncate pr-3">Vista Ampliada</span>
+      <button type="button" onclick="cerrarModal('modalZoomImagen')" class="w-9 h-9 rounded-full bg-white/15 text-white font-extrabold flex items-center justify-center shrink-0">✕</button>
+    </div>
+    <img id="imgZoomGrande" onclick="event.stopPropagation()" class="max-w-full max-h-[78vh] rounded-2xl object-contain shadow-2xl bg-white/5" alt="Vista ampliada" />
+    <p class="text-[11px] text-white/60 mt-3">Toca fuera de la imagen para cerrar</p>
+  </div>
+
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-[#1F1D1A] text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
   <script>
@@ -564,6 +573,14 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function abrirZoomImagen(url, titulo = 'Vista Ampliada') {
+      if (!url) return;
+      document.getElementById('imgZoomGrande').src = url;
+      document.getElementById('zoomTitulo').textContent = titulo;
+      document.getElementById('modalZoomImagen').classList.remove('hidden');
+      document.getElementById('modalZoomImagen').classList.add('flex');
     }
 
     async function cargarTodo() {
@@ -1156,6 +1173,7 @@
       if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido eliminado y stock devuelto'); cargarTodo(); }
     }
 
+    // --- NOTA DE PEDIDO DIGITAL DESGLOSADA POR ARTÍCULO Y PRECIO ---
     function generarComprobante(id) {
       const ped = pedidos.find(x => String(x.id) === String(id));
       if (!ped) return;
@@ -1164,12 +1182,44 @@
       const total = Number(ped.total);
       const pagado = listPagos.reduce((s, x) => s + Number(x.monto), 0);
       const saldo = Math.max(0, total - pagado);
+      const itemsNota = parsearDetalleAItems(ped.detalle_productos, total);
+
+      // Calcular líneas envueltas por cada producto para altura dinámica
+      const tempCtx = document.createElement('canvas').getContext('2d');
+      tempCtx.font = '600 22px sans-serif';
+      const bloquesItems = itemsNota.map(it => {
+        const sub = Number(it.precio) * it.cant;
+        const textoIzq = `${it.cant}x ${it.nombre}`;
+        const palabras = textoIzq.split(' ');
+        const lineas = [];
+        let actual = '';
+        palabras.forEach(w => {
+          const prueba = actual + w + ' ';
+          if (tempCtx.measureText(prueba).width > 420 && actual !== '') {
+            lineas.push(actual.trim());
+            actual = w + ' ';
+          } else {
+            actual = prueba;
+          }
+        });
+        if (actual.trim()) lineas.push(actual.trim());
+        return {
+          lineas,
+          precioTexto: sub > 0 ? `S/ ${sub.toFixed(2)}` : ''
+        };
+      });
+
+      const totalLineas = bloquesItems.reduce((s, b) => s + b.lineas.length, 0);
+      const altoBloqueItems = Math.max(110, totalLineas * 30 + (bloquesItems.length - 1) * 14);
+      const yLineaSep = 376 + altoBloqueItems + 18;
+      const altoTarjeta = (yLineaSep - 178) + 335;
+      const altoCanvas = altoTarjeta + 215;
 
       const canvas = document.createElement('canvas');
-      canvas.width = 720; canvas.height = 880;
+      canvas.width = 720; canvas.height = altoCanvas;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 720, 880);
+      ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 720, altoCanvas);
       ctx.fillStyle = '#E8641C'; ctx.fillRect(0, 0, 720, 150);
 
       ctx.fillStyle = '#FFFFFF';
@@ -1177,40 +1227,62 @@
       ctx.font = '500 20px sans-serif'; ctx.fillText(`Consultoría: ${usuario}  •  ${ped.ciclo || 'Pedido'}`, 44, 114);
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.roundRect(36, 178, 648, 660, 28); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(36, 178, 648, altoTarjeta, 28); ctx.fill();
       ctx.strokeStyle = '#EFECE6'; ctx.lineWidth = 3; ctx.stroke();
 
       ctx.fillStyle = '#8C867C'; ctx.font = '700 18px sans-serif'; ctx.fillText('CLIENTE', 68, 232);
       ctx.fillStyle = '#1F1D1A'; ctx.font = '800 30px sans-serif'; ctx.fillText(ped.cliente_nombre, 68, 272);
 
-      ctx.fillStyle = '#8C867C'; ctx.font = '700 18px sans-serif'; ctx.fillText('DETALLE DEL PEDIDO', 68, 336);
-      ctx.fillStyle = '#4A463F'; ctx.font = '600 23px sans-serif';
-      const palabras = ped.detalle_productos.split(' ');
-      let linea = '', yProd = 376;
-      palabras.forEach(w => {
-        const prueba = linea + w + ' ';
-        if (ctx.measureText(prueba).width > 580) { ctx.fillText(linea, 68, yProd); linea = w + ' '; yProd += 34; }
-        else { linea = prueba; }
+      ctx.fillStyle = '#8C867C'; ctx.font = '700 18px sans-serif';
+      ctx.fillText('DETALLE DEL PEDIDO', 68, 336);
+      ctx.textAlign = 'right';
+      ctx.fillText('IMPORTE', 652, 336);
+      ctx.textAlign = 'left';
+
+      let yCursor = 376;
+      bloquesItems.forEach((b, idx) => {
+        b.lineas.forEach((ln, lIdx) => {
+          ctx.fillStyle = '#3B3731';
+          ctx.font = '600 22px sans-serif';
+          ctx.fillText(ln, 68, yCursor);
+          if (lIdx === 0 && b.precioTexto) {
+            ctx.fillStyle = '#1F1D1A';
+            ctx.font = '800 22px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(b.precioTexto, 652, yCursor);
+            ctx.textAlign = 'left';
+          }
+          yCursor += 30;
+        });
+        if (idx < bloquesItems.length - 1) yCursor += 14;
       });
-      ctx.fillText(linea, 68, yProd);
 
       ctx.strokeStyle = '#EFECE6'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(68, 540); ctx.lineTo(652, 540); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(68, yLineaSep); ctx.lineTo(652, yLineaSep); ctx.stroke();
+
+      const yTotal = yLineaSep + 56;
+      const yAbonado = yTotal + 50;
+      const yCajaSaldo = yAbonado + 38;
 
       ctx.fillStyle = '#1F1D1A'; ctx.font = '700 24px sans-serif';
-      ctx.fillText('Total del Pedido:', 68, 598); ctx.fillText(`S/ ${total.toFixed(2)}`, 510, 598);
+      ctx.fillText('Total del Pedido:', 68, yTotal);
+      ctx.textAlign = 'right'; ctx.fillText(`S/ ${total.toFixed(2)}`, 652, yTotal); ctx.textAlign = 'left';
+
       ctx.fillStyle = '#356345';
-      ctx.fillText('Total Abonado:', 68, 648); ctx.fillText(`S/ ${pagado.toFixed(2)}`, 510, 648);
+      ctx.fillText('Total Abonado:', 68, yAbonado);
+      ctx.textAlign = 'right'; ctx.fillText(`S/ ${pagado.toFixed(2)}`, 652, yAbonado); ctx.textAlign = 'left';
 
       ctx.fillStyle = saldo > 0.01 ? '#FDF4EE' : '#E6F4EA';
-      ctx.beginPath(); ctx.roundRect(68, 686, 584, 78, 18); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(68, yCajaSaldo, 584, 78, 18); ctx.fill();
       ctx.fillStyle = saldo > 0.01 ? '#D96B27' : '#2E6F40';
       ctx.font = '800 28px sans-serif';
-      ctx.fillText(saldo > 0.01 ? 'SALDO PENDIENTE:' : 'ESTADO:', 92, 735);
-      ctx.fillText(saldo > 0.01 ? `S/ ${saldo.toFixed(2)}` : 'CANCELADO ✓', 450, 735);
+      ctx.fillText(saldo > 0.01 ? 'SALDO PENDIENTE:' : 'ESTADO:', 92, yCajaSaldo + 49);
+      ctx.textAlign = 'right';
+      ctx.fillText(saldo > 0.01 ? `S/ ${saldo.toFixed(2)}` : 'CANCELADO ✓', 628, yCajaSaldo + 49);
+      ctx.textAlign = 'left';
 
       ctx.fillStyle = '#8C867C'; ctx.font = '500 18px sans-serif';
-      ctx.fillText('¡Gracias por tu preferencia en productos Natura!', 155, 810);
+      ctx.fillText('¡Gracias por tu preferencia en productos Natura!', 155, yCajaSaldo + 124);
 
       comprobanteDataUrl = canvas.toDataURL('image/png');
       document.getElementById('imgComprobanteGenerado').src = comprobanteDataUrl;
@@ -1250,8 +1322,12 @@
         const venta = Number(pr.precio_catalogo) || 0;
         const costo = Number(pr.precio_costo) || 0;
         const ganancia = costo > 0 ? (venta - costo) : 0;
+        const nomEsc = pr.nombre.replace(/'/g, "\\'");
         const imgHtml = pr.foto_url
-          ? `<img src="${pr.foto_url}" class="w-14 h-14 rounded-2xl object-cover border border-[#EFECE6] shrink-0 bg-[#FAF7F2]" />`
+          ? `<button type="button" onclick="abrirZoomImagen('${pr.foto_url}', '${nomEsc} • S/ ${venta.toFixed(2)}')" class="relative shrink-0 group">
+              <img src="${pr.foto_url}" class="w-14 h-14 rounded-2xl object-cover border border-[#EFECE6] bg-[#FAF7F2]" />
+              <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-black/60 text-white text-[9px] flex items-center justify-center">🔍</span>
+             </button>`
           : `<div class="w-14 h-14 rounded-2xl bg-[#FDF4EE] text-[#E8641C] flex items-center justify-center shrink-0 font-extrabold text-sm border border-[#F5DFD0]">${pr.nombre.substring(0,2).toUpperCase()}</div>`;
         return `
         <div class="card-natura p-3.5 flex items-center justify-between gap-2.5">
@@ -1417,11 +1493,11 @@
       if (!error) { cerrarModal('modalAbono'); toast(`Abono de S/ ${monto.toFixed(2)} guardado`); cargarTodo(); }
     }
 
-    // --- HISTORIAL, EDICIÓN Y ELIMINACIÓN DE PAGOS INDIVIDUALES ---
     function verHistorial(id, nombre) {
       histPedidoActualId = id;
       histClienteActual = nombre;
       const lista = getPagosPedido(id);
+      const nomEsc = nombre.replace(/'/g, "\\'");
       document.getElementById('histClienteTitulo').textContent = nombre;
       document.getElementById('histContenedor').innerHTML = lista.length === 0
         ? `<p class="text-xs text-[#8C867C] text-center py-6">Aún no hay abonos registrados.</p>`
@@ -1440,7 +1516,11 @@
                 </div>
               </div>
               <p class="text-[11px] text-[#6E6960] mt-1">Registrado por: <strong>${p.registrado_por}</strong></p>
-              ${p.comprobante_url ? `<img src="${p.comprobante_url}" class="mt-2 rounded-xl max-h-52 w-full object-contain bg-white border border-[#E6E2DA]" />` : ''}
+              ${p.comprobante_url ? `
+                <div onclick="abrirZoomImagen('${p.comprobante_url}', 'Comprobante ${p.metodo} • S/ ${Number(p.monto).toFixed(2)} (${nomEsc})')" class="relative mt-2 cursor-zoom-in">
+                  <img src="${p.comprobante_url}" class="rounded-xl max-h-52 w-full object-contain bg-white border border-[#E6E2DA]" />
+                  <span class="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">🔍 Tocar para ampliar</span>
+                </div>` : ''}
             </div>`;
           }).join('');
       document.getElementById('modalHistorial').classList.remove('hidden'); document.getElementById('modalHistorial').classList.add('flex');
