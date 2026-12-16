@@ -197,6 +197,33 @@
     </section>
 
     <section id="vistaCatalogo" class="hidden space-y-3">
+      <div class="card-natura p-3.5 bg-gradient-to-br from-white to-[#FAF7F2]">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#356345]"></span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#356345]">Inventario Valorizado en Casa</span>
+          </div>
+          <span id="stockUnidadesBadge" class="text-[11px] font-extrabold bg-[#EBF3EE] text-[#356345] px-2.5 py-0.5 rounded-full">0 und.</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#FAF7F2] rounded-2xl p-2.5 border border-[#EAE6DF]">
+            <span class="block text-[10px] font-bold uppercase text-[#8C867C]">Inversión</span>
+            <span id="stockValorCosto" class="block text-sm font-extrabold text-[#1F1D1A] mt-0.5">S/ 0.00</span>
+            <span class="block text-[9px] text-[#8C867C]">Al costo</span>
+          </div>
+          <div class="bg-[#FDF4EE] rounded-2xl p-2.5 border border-[#F5DFD0]">
+            <span class="block text-[10px] font-bold uppercase text-[#9A4212]">Valor Venta</span>
+            <span id="stockValorVenta" class="block text-sm font-extrabold text-[#E8641C] mt-0.5">S/ 0.00</span>
+            <span class="block text-[9px] text-[#9A4212]">Catálogo</span>
+          </div>
+          <div class="bg-[#EBF3EE] rounded-2xl p-2.5 border border-[#CEEAD6]">
+            <span class="block text-[10px] font-bold uppercase text-[#2E6F40]">Ganancia</span>
+            <span id="stockGananciaProy" class="block text-sm font-extrabold text-[#2E6F40] mt-0.5">S/ 0.00</span>
+            <span id="stockMargenBadge" class="block text-[9px] text-[#356345]">Margen 0%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-extrabold text-[#1F1D1A]">Catálogo Visual y Stock</h2>
@@ -605,6 +632,7 @@
       document.getElementById('txtSync').textContent = 'Sincronizado • Supabase';
       poblarSelectorCiclos();
       actualizarKPIs();
+      actualizarValorizadoStock();
       renderizarActual();
       if (!document.getElementById('modalHistorial').classList.contains('hidden') && histPedidoActualId) {
         verHistorial(histPedidoActualId, histClienteActual);
@@ -612,6 +640,27 @@
       if (!document.getElementById('modalBalance').classList.contains('hidden')) {
         abrirBalanceCiclo();
       }
+    }
+
+    function actualizarValorizadoStock() {
+      let totalUnidades = 0, totalCosto = 0, totalVenta = 0;
+      productos.forEach(pr => {
+        const cant = Math.max(0, Number(pr.stock_casa) || 0);
+        if (cant > 0) {
+          const venta = Number(pr.precio_catalogo) || 0;
+          const costo = Number(pr.precio_costo) > 0 ? Number(pr.precio_costo) : (venta * 0.70);
+          totalUnidades += cant;
+          totalCosto += cant * costo;
+          totalVenta += cant * venta;
+        }
+      });
+      const gananciaStock = Math.max(0, totalVenta - totalCosto);
+      const margen = totalVenta > 0 ? Math.round((gananciaStock / totalVenta) * 100) : 0;
+      document.getElementById('stockUnidadesBadge').textContent = `${totalUnidades} und.`;
+      document.getElementById('stockValorCosto').textContent = `S/ ${totalCosto.toFixed(2)}`;
+      document.getElementById('stockValorVenta').textContent = `S/ ${totalVenta.toFixed(2)}`;
+      document.getElementById('stockGananciaProy').textContent = `S/ ${gananciaStock.toFixed(2)}`;
+      document.getElementById('stockMargenBadge').textContent = `Margen ~${margen}%`;
     }
 
     function poblarSelectorCiclos() {
@@ -1173,7 +1222,6 @@
       if (!error) { cerrarModal('modalEditarPedido'); toast('Pedido eliminado y stock devuelto'); cargarTodo(); }
     }
 
-    // --- NOTA DE PEDIDO DIGITAL DESGLOSADA POR ARTÍCULO Y PRECIO ---
     function generarComprobante(id) {
       const ped = pedidos.find(x => String(x.id) === String(id));
       if (!ped) return;
@@ -1184,7 +1232,6 @@
       const saldo = Math.max(0, total - pagado);
       const itemsNota = parsearDetalleAItems(ped.detalle_productos, total);
 
-      // Calcular líneas envueltas por cada producto para altura dinámica
       const tempCtx = document.createElement('canvas').getContext('2d');
       tempCtx.font = '600 22px sans-serif';
       const bloquesItems = itemsNota.map(it => {
@@ -1322,6 +1369,8 @@
         const venta = Number(pr.precio_catalogo) || 0;
         const costo = Number(pr.precio_costo) || 0;
         const ganancia = costo > 0 ? (venta - costo) : 0;
+        const stock = Number(pr.stock_casa) || 0;
+        const valorizadoItem = stock * venta;
         const nomEsc = pr.nombre.replace(/'/g, "\\'");
         const imgHtml = pr.foto_url
           ? `<button type="button" onclick="abrirZoomImagen('${pr.foto_url}', '${nomEsc} • S/ ${venta.toFixed(2)}')" class="relative shrink-0 group">
@@ -1339,7 +1388,10 @@
                 <span class="text-xs font-extrabold text-[#E8641C]">Venta: S/ ${venta.toFixed(2)}</span>
                 ${costo > 0 ? `<span class="text-[11px] font-semibold text-[#8C867C]">• Costo: S/ ${costo.toFixed(2)}</span>` : ''}
               </div>
-              ${ganancia > 0 ? `<span class="inline-block mt-1 text-[10px] font-extrabold bg-[#E6F4EA] text-[#2E6F40] px-2 py-0.5 rounded-full">Ganas S/ ${ganancia.toFixed(2)}</span>` : ''}
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                ${ganancia > 0 ? `<span class="text-[10px] font-extrabold bg-[#E6F4EA] text-[#2E6F40] px-2 py-0.5 rounded-full">Ganas S/ ${ganancia.toFixed(2)}</span>` : ''}
+                ${stock > 0 ? `<span class="text-[10px] font-bold bg-[#FAF7F2] text-[#6E6960] border border-[#E6E2DA] px-2 py-0.5 rounded-full">Stock: S/ ${valorizadoItem.toFixed(2)}</span>` : ''}
+              </div>
             </div>
           </div>
           <div class="flex flex-col items-end gap-1.5 shrink-0">
